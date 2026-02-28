@@ -30,12 +30,18 @@ func LoginWeb(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	response := gin.H{
 		"message":      "Login berhasil",
 		"account_type": result.AccountType,
 		"role":         result.RoleName,
 		"data":         result.UserData,
-	})
+	}
+
+	if result.Profile != nil {
+		response["profile"] = result.Profile
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 // LoginAndroid — semua role diizinkan (user dengan username+password, siswa dengan NISN)
@@ -52,10 +58,17 @@ func LoginAndroid(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	response := gin.H{
 		"message":      "Login berhasil",
 		"account_type": result.AccountType,
 		"role":         result.RoleName,
 		"data":         result.UserData,
-	})
+	}
+
+	// Sertakan data profil (guru/siswa) jika tersedia
+	if result.Profile != nil {
+		response["profile"] = result.Profile
+	}
+
+	c.JSON(http.StatusOK, response)
 }

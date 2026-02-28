@@ -22,6 +22,10 @@ function RootLayoutNav() {
     if (authUser) {
       router.replace('/(tabs)');
     } else {
+      // Pastikan kembali ke halaman login saat logout
+      while (router.canGoBack()) {
+        router.back();
+      }
       router.replace('/');
     }
   }, [authUser, isLoading]);

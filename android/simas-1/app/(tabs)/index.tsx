@@ -5,10 +5,47 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Selamat Pagi';
+  if (hour < 15) return 'Selamat Siang';
+  if (hour < 18) return 'Selamat Sore';
+  return 'Selamat Malam';
+}
+
+function getUserDisplayName(authUser: any): string {
+  if (!authUser) return 'Pengguna';
+  const { role, data, profile } = authUser;
+  if (role === 'siswa') return data?.nama_siswa ?? 'Siswa';
+  if (role === 'guru') return profile?.nama_guru ?? data?.username ?? 'Guru';
+  return data?.username ?? 'Admin';
+}
+
+function getUserSubtitle(authUser: any): string {
+  if (!authUser) return '';
+  const { role, data, profile } = authUser;
+  if (role === 'siswa') {
+    const kelas = profile?.nama_kelas ?? '';
+    const nisn = data?.nisn ?? '';
+    return kelas ? `Kelas ${kelas} • NISN: ${nisn}` : `NISN: ${nisn}`;
+  }
+  if (role === 'guru') {
+    const mapel = profile?.mapel_diajar;
+    if (mapel && mapel.length > 0) return `Pengajar ${mapel.join(', ')}`;
+    return `NIP: ${profile?.nip ?? data?.username ?? ''}`;
+  }
+  return 'Administrator';
+}
 
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? 'light'];
+  const { authUser } = useAuth();
+
+  const displayName = getUserDisplayName(authUser);
+  const subtitle = getUserSubtitle(authUser);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.card }]}>
@@ -31,9 +68,9 @@ export default function HomeScreen() {
         <View style={styles.heroContainer}>
           <View style={[styles.heroCard, { backgroundColor: theme.primary }]}>
             <View style={styles.heroContent}>
-              <Text style={styles.heroGreeting}>Good Morning,</Text>
-              <Text style={styles.heroName}>Welcome back, Alex!</Text>
-              <Text style={styles.heroSubtitle}>You have 4 classes today. Don't forget your assignment for Advanced UI Design.</Text>
+              <Text style={styles.heroGreeting}>{getGreeting()},</Text>
+              <Text style={styles.heroName}>{displayName}</Text>
+              <Text style={styles.heroSubtitle}>{subtitle}</Text>
             </View>
             <View style={[styles.heroCircle1, { backgroundColor: 'rgba(255,255,255,0.1)' }]} />
             <View style={[styles.heroCircle2, { backgroundColor: 'rgba(0,0,0,0.1)' }]} />

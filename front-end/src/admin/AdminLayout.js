@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-// ─── Icons ───────────────────────────────────────────────────────────────────
+// Icons
 const Icon = ({ d, size = 18, color = 'currentColor', viewBox = '0 0 24 24' }) => (
   <svg width={size} height={size} viewBox={viewBox} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     {Array.isArray(d) ? d.map((path, i) => <path key={i} d={path} />) : <path d={d} />}

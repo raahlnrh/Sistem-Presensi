@@ -36,6 +36,10 @@ export default function LoginScreen() {
             setErrorMsg('Username / NISN wajib diisi.');
             return;
         }
+        if (!password.trim()) {
+            setErrorMsg('Password wajib diisi.');
+            return;
+        }
         setErrorMsg('');
         setIsLoading(true);
 
@@ -57,6 +61,7 @@ export default function LoginScreen() {
                 accountType: json.account_type,
                 role: json.role,
                 data: json.data,
+                profile: json.profile ?? {},
             });
 
             router.replace('/(tabs)');
@@ -125,7 +130,7 @@ export default function LoginScreen() {
                                 <MaterialIcons name="lock" size={20} color={colors.icon} style={styles.inputIcon} />
                                 <TextInput
                                     style={[styles.input, { color: colors.text }]}
-                                    placeholder="Kosongkan jika siswa (login NISN)"
+                                    placeholder="Masukkan password"
                                     placeholderTextColor={colors.subtext}
                                     secureTextEntry={!showPassword}
                                     value={password}
@@ -143,9 +148,7 @@ export default function LoginScreen() {
                                     />
                                 </TouchableOpacity>
                             </View>
-                            <Text style={[styles.hint, { color: colors.subtext }]}>
-                                * Siswa cukup isi NISN, password tidak perlu
-                            </Text>
+
                         </View>
 
                         <View style={styles.rememberMeContainer}>

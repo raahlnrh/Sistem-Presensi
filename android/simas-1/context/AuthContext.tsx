@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
 
 // ─── Tipe data ───────────────────────────────────────────────────────────────
 
@@ -12,6 +11,8 @@ export interface AuthUser {
     role: UserRole;
     // Data mentah dari backend (User atau Siswa)
     data: Record<string, any>;
+    // Data profil lengkap (guru dari tabel guru, atau info tambahan siswa)
+    profile?: Record<string, any>;
 }
 
 interface AuthContextValue {
@@ -58,7 +59,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const logout = async () => {
         await AsyncStorage.removeItem(STORAGE_KEY);
         setAuthUser(null);
-        router.replace('/');
     };
 
     return (

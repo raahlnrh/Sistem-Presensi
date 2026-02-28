@@ -2,32 +2,50 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { useThemeContext } from '@/components/ThemeProvider';
 import { useAuth } from '@/context/AuthContext';
+import { API_BASE } from '@/constants/api';
 
 // ─── Helper: ambil info profil sesuai role ────────────────────────────────────
 
-function getProfileInfo(role: string, data: Record<string, any>) {
+function formatArrayField(arr?: any[]): string {
+    if (!arr || arr.length === 0) return '—';
+    return arr.join(', ');
+}
+
+function getProfileInfo(role: string, data: Record<string, any>, profile?: Record<string, any>) {
     switch (role) {
         case 'siswa':
             return {
-                name: data.nama_siswa ?? '—',
+                name: profile?.nama_siswa ?? data.nama_siswa ?? '—',
                 badgeLabel: 'NISN',
-                badgeValue: data.nisn ?? '—',
-                email: `No. Orang Tua: ${data.no_orangtua ?? '—'}`,
-                phone: `Kelas ID: ${data.id_kelas ?? '—'}`,
-                extra: data.alamat ?? '—',
+                badgeValue: profile?.nisn ?? data.nisn ?? '—',
+                fotoSiswa: profile?.foto_siswa ?? data.foto_siswa ?? null,
+                items: [
+                    { icon: 'school' as const, label: 'Kelas', value: profile?.nama_kelas ?? '—' },
+                    { icon: 'person' as const, label: 'Jenis Kelamin', value: profile?.jenis_kelamin ?? data.jenis_kelamin ?? '—' },
+                    { icon: 'location-on' as const, label: 'Alamat', value: profile?.alamat ?? data.alamat ?? '—' },
+                    { icon: 'call' as const, label: 'No. HP Orang Tua', value: data.no_orangtua ?? '—' },
+                    { icon: 'cake' as const, label: 'Tempat, Tanggal Lahir', value: data.tempat_lahir ? `${data.tempat_lahir}${data.tanggal_lahir ? ', ' + new Date(data.tanggal_lahir).toLocaleDateString('id-ID') : ''}` : '—' },
+                    { icon: 'family-restroom' as const, label: 'Nama Orang Tua', value: data.nama_orangtua ?? '—' },
+                ],
             };
         case 'guru':
             return {
-                name: data.username ?? '—',
-                badgeLabel: 'Email',
-                badgeValue: data.email ?? '—',
-                email: data.email ?? '—',
-                phone: '—',
-                extra: '—',
+                name: profile?.nama_guru ?? data.username ?? '—',
+                badgeLabel: 'NIP',
+                badgeValue: profile?.nip ?? data.username ?? '—',
+                items: [
+                    { icon: 'call' as const, label: 'No. Telepon', value: profile?.no_telepon ?? '—' },
+                    { icon: 'class' as const, label: 'Kelas yang Diajar', value: formatArrayField(profile?.kelas_diajar) },
+                    { icon: 'menu-book' as const, label: 'Mata Pelajaran', value: formatArrayField(profile?.mapel_diajar) },
+                    { icon: 'person' as const, label: 'Jenis Kelamin', value: profile?.jenis_kelamin ?? '—' },
+                    { icon: 'self-improvement' as const, label: 'Agama', value: profile?.agama ?? '—' },
+                    { icon: 'location-on' as const, label: 'Alamat', value: profile?.alamat ?? '—' },
+                ],
             };
         case 'admin':
         default:
@@ -35,9 +53,9 @@ function getProfileInfo(role: string, data: Record<string, any>) {
                 name: data.username ?? '—',
                 badgeLabel: 'Username',
                 badgeValue: data.username ?? '—',
-                email: data.email ?? '—',
-                phone: '—',
-                extra: '—',
+                items: [
+                    { icon: 'mail' as const, label: 'Email', value: data.email ?? '—' },
+                ],
             };
     }
 }
@@ -50,7 +68,14 @@ export default function ProfileScreen() {
 
     const role = authUser?.role ?? 'admin';
     const data = authUser?.data ?? {};
-    const profile = getProfileInfo(role, data);
+    const profileData = authUser?.profile ?? {};
+    const profile = getProfileInfo(role, data, profileData);
+
+    // Bangun URL foto siswa jika tersedia
+    const fotoSiswa = (profile as any).fotoSiswa;
+    const profileImageUri = fotoSiswa
+        ? `${API_BASE}/uploads/foto_siswa/${fotoSiswa}`
+        : 'https://lh3.googleusercontent.com/aida-public/AB6AXuAZtBZzXt9RDJfQuWp96h6_XBR70iKVyBwNLZlIHDc-z7t5knp3tZw5pAesdnOUjMPNQ_L0nz_7UOXN5glRT4QwMoe7DGwMVQiLx3Cm3sa05YJuF7_Wz_mCY3qW9r735YrJP8G4OQCP-LdDuSLWACQV1CV4lHP6K4w3c57q0OHoialV_K50m3Zr2AU8bFanrKc4fwxe2BQ9eqbfeDPbPEOhIL6DgHsnawe32kmW-HM1aZ2f3LHZldlzwsjmVOvaLjAZuuJ8XKKnem8';
 
     const handleThemeToggle = () => {
         if (themeMode === 'system') setThemeMode('light');
@@ -70,10 +95,6 @@ export default function ProfileScreen() {
         return 'Dark Mode';
     };
 
-    // Label field ketiga tergantung role
-    const extraLabel = role === 'siswa' ? 'Alamat' : 'Info';
-    const emailLabel = role === 'siswa' ? 'No. HP Orang Tua' : 'Email';
-
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.card }]}>
             <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
@@ -87,7 +108,7 @@ export default function ProfileScreen() {
                         <View style={styles.profileImageContainer}>
                             <View style={[styles.imageWrapper, { borderColor: theme.primary + '1A' }]}>
                                 <Image
-                                    source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAZtBZzXt9RDJfQuWp96h6_XBR70iKVyBwNLZlIHDc-z7t5knp3tZw5pAesdnOUjMPNQ_L0nz_7UOXN5glRT4QwMoe7DGwMVQiLx3Cm3sa05YJuF7_Wz_mCY3qW9r735YrJP8G4OQCP-LdDuSLWACQV1CV4lHP6K4w3c57q0OHoialV_K50m3Zr2AU8bFanrKc4fwxe2BQ9eqbfeDPbPEOhIL6DgHsnawe32kmW-HM1aZ2f3LHZldlzwsjmVOvaLjAZuuJ8XKKnem8' }}
+                                    source={{ uri: profileImageUri }}
                                     style={styles.profileImage}
                                     contentFit="cover"
                                 />
@@ -126,37 +147,25 @@ export default function ProfileScreen() {
                             <Text style={[styles.listCardTitle, { color: theme.text }]}>INFORMASI PERSONAL</Text>
                         </View>
 
-                        <View style={[styles.listItem, { borderBottomColor: theme.border }]}>
-                            <View style={[styles.listIconContainer, { backgroundColor: theme.primary + '1A' }]}>
-                                <MaterialIcons name="mail" size={20} color={theme.primary} />
-                            </View>
-                            <View style={styles.listContent}>
-                                <Text style={[styles.listLabel, { color: theme.subtext }]}>{emailLabel}</Text>
-                                <Text style={[styles.listValue, { color: theme.text }]}>{profile.email}</Text>
-                            </View>
-                        </View>
-
-                        {role === 'siswa' && (
-                            <View style={[styles.listItem, { borderBottomColor: theme.border }]}>
+                        {profile.items.map((item, index) => (
+                            <View
+                                key={index}
+                                style={[
+                                    styles.listItem,
+                                    index < profile.items.length - 1
+                                        ? { borderBottomColor: theme.border }
+                                        : { borderBottomWidth: 0 },
+                                ]}
+                            >
                                 <View style={[styles.listIconContainer, { backgroundColor: theme.primary + '1A' }]}>
-                                    <MaterialIcons name="call" size={20} color={theme.primary} />
+                                    <MaterialIcons name={item.icon} size={20} color={theme.primary} />
                                 </View>
                                 <View style={styles.listContent}>
-                                    <Text style={[styles.listLabel, { color: theme.subtext }]}>Kelas ID</Text>
-                                    <Text style={[styles.listValue, { color: theme.text }]}>{profile.phone}</Text>
+                                    <Text style={[styles.listLabel, { color: theme.subtext }]}>{item.label}</Text>
+                                    <Text style={[styles.listValue, { color: theme.text }]}>{item.value}</Text>
                                 </View>
                             </View>
-                        )}
-
-                        <View style={[styles.listItem, { borderBottomWidth: 0 }]}>
-                            <View style={[styles.listIconContainer, { backgroundColor: theme.primary + '1A' }]}>
-                                <MaterialIcons name="location-on" size={20} color={theme.primary} />
-                            </View>
-                            <View style={styles.listContent}>
-                                <Text style={[styles.listLabel, { color: theme.subtext }]}>{extraLabel}</Text>
-                                <Text style={[styles.listValue, { color: theme.text }]}>{profile.extra}</Text>
-                            </View>
-                        </View>
+                        ))}
                     </View>
                 </View>
 
@@ -190,7 +199,10 @@ export default function ProfileScreen() {
                             <MaterialIcons name="chevron-right" size={20} color={theme.icon} />
                         </TouchableOpacity>
 
-                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]} onPress={logout}>
+                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]} onPress={async () => {
+                            await logout();
+                            router.replace('/');
+                        }}>
                             <View style={styles.listIconContainerPlain}>
                                 <MaterialIcons name="logout" size={20} color="#ef4444" />
                             </View>

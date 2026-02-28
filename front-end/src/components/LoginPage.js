@@ -128,7 +128,7 @@ export default function LoginPage({ onBack, onSuccess }) {
               Selamat Datang
             </h1>
             <p style={{ fontSize: 13, color: '#64748b', margin: 0 }}>
-              SMA Negeri 1 Payangan · Jember, Jawa Timur
+              SMA Negeri 1 Payangan - Jember, Jawa Timur
             </p>
           </div>
 
@@ -159,7 +159,7 @@ export default function LoginPage({ onBack, onSuccess }) {
               borderRadius: 10, color: '#dc2626', fontSize: 13,
               display: 'flex', alignItems: 'center', gap: 8,
             }}>
-              ⚠️ {error}
+              {error}
             </div>
           )}
 
