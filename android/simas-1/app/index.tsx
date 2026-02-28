@@ -17,11 +17,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuth } from '@/context/AuthContext';
-
-// Ganti IP sesuai kebutuhan:
-// • Emulator Android  → http://10.0.2.2:8080
-// • Device fisik      → http://<IP-PC-kamu>:8080
-const API_BASE = 'http://10.0.2.2:8080';
+import { API_BASE } from '@/constants/api';
 
 export default function LoginScreen() {
     const colorScheme = useColorScheme() ?? 'light';

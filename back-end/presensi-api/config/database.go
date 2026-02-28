@@ -33,6 +33,9 @@ func ConnectDB() {
 	// Drop constraint lama dari schema sebelumnya agar AutoMigrate tidak crash
 	dropOldConstraintsIfExists(database)
 
+	// Ubah tipe kolom jam_mulai dan jam_selesai jika masih timestamptz
+	fixJamPelajaranColumnTypes(database)
+
 	// Auto migrate semua tabel
 	migrateErr := database.AutoMigrate(
 		&models.Role{},
@@ -55,6 +58,45 @@ func ConnectDB() {
 
 	DB = database
 	log.Println("Database connected successfully")
+}
+
+// fixJamPelajaranColumnTypes mengubah kolom jam_mulai dan jam_selesai
+// dari timestamptz ke time without time zone jika tipe saat ini tidak sesuai.
+func fixJamPelajaranColumnTypes(db *gorm.DB) {
+	alterSQL := `
+		DO $$
+		BEGIN
+			-- Ubah jam_mulai jika bukan tipe time
+			IF EXISTS (
+				SELECT 1 FROM information_schema.columns
+				WHERE table_name = 'jam_pelajaran'
+				  AND column_name = 'jam_mulai'
+				  AND data_type != 'time without time zone'
+			) THEN
+				ALTER TABLE jam_pelajaran
+					ALTER COLUMN jam_mulai TYPE time without time zone
+					USING jam_mulai::time;
+			END IF;
+
+			-- Ubah jam_selesai jika bukan tipe time
+			IF EXISTS (
+				SELECT 1 FROM information_schema.columns
+				WHERE table_name = 'jam_pelajaran'
+				  AND column_name = 'jam_selesai'
+				  AND data_type != 'time without time zone'
+			) THEN
+				ALTER TABLE jam_pelajaran
+					ALTER COLUMN jam_selesai TYPE time without time zone
+					USING jam_selesai::time;
+			END IF;
+		END
+		$$;
+	`
+	if err := db.Exec(alterSQL).Error; err != nil {
+		log.Printf("Warning: fixJamPelajaranColumnTypes: %v", err)
+	} else {
+		log.Println("jam_pelajaran column types verified/fixed")
+	}
 }
 
 // dropOldConstraintsIfExists menghapus constraint lama dengan raw SQL IF EXISTS
