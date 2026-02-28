@@ -1,9 +1,11 @@
 import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import 'react-native-reanimated';
 
-import { ThemeProvider, useThemeContext } from '@/components/ThemeProvider';
+import { ThemeProvider } from '@/components/ThemeProvider';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export const unstable_settings = {
@@ -12,6 +14,17 @@ export const unstable_settings = {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const { authUser, isLoading } = useAuth();
+
+  // Redirect setelah state auth selesai dimuat
+  useEffect(() => {
+    if (isLoading) return;
+    if (authUser) {
+      router.replace('/(tabs)');
+    } else {
+      router.replace('/');
+    }
+  }, [authUser, isLoading]);
 
   return (
     <NavThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -28,7 +41,9 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <RootLayoutNav />
+      <AuthProvider>
+        <RootLayoutNav />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

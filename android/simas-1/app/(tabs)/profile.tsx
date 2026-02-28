@@ -5,11 +5,52 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { useThemeContext } from '@/components/ThemeProvider';
+import { useAuth } from '@/context/AuthContext';
+
+// ─── Helper: ambil info profil sesuai role ────────────────────────────────────
+
+function getProfileInfo(role: string, data: Record<string, any>) {
+    switch (role) {
+        case 'siswa':
+            return {
+                name: data.nama_siswa ?? '—',
+                badgeLabel: 'NISN',
+                badgeValue: data.nisn ?? '—',
+                email: `No. Orang Tua: ${data.no_orangtua ?? '—'}`,
+                phone: `Kelas ID: ${data.id_kelas ?? '—'}`,
+                extra: data.alamat ?? '—',
+            };
+        case 'guru':
+            return {
+                name: data.username ?? '—',
+                badgeLabel: 'Email',
+                badgeValue: data.email ?? '—',
+                email: data.email ?? '—',
+                phone: '—',
+                extra: '—',
+            };
+        case 'admin':
+        default:
+            return {
+                name: data.username ?? '—',
+                badgeLabel: 'Username',
+                badgeValue: data.username ?? '—',
+                email: data.email ?? '—',
+                phone: '—',
+                extra: '—',
+            };
+    }
+}
 
 export default function ProfileScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'light'];
     const { themeMode, setThemeMode } = useThemeContext();
+    const { authUser, logout } = useAuth();
+
+    const role = authUser?.role ?? 'admin';
+    const data = authUser?.data ?? {};
+    const profile = getProfileInfo(role, data);
 
     const handleThemeToggle = () => {
         if (themeMode === 'system') setThemeMode('light');
@@ -28,6 +69,10 @@ export default function ProfileScreen() {
         if (themeMode === 'light') return 'Light Mode';
         return 'Dark Mode';
     };
+
+    // Label field ketiga tergantung role
+    const extraLabel = role === 'siswa' ? 'Alamat' : 'Info';
+    const emailLabel = role === 'siswa' ? 'No. HP Orang Tua' : 'Email';
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.card }]}>
@@ -53,12 +98,22 @@ export default function ProfileScreen() {
                         </View>
 
                         <View style={styles.profileInfoText}>
-                            <Text style={[styles.profileName, { color: theme.text }]}>Alex Johnson</Text>
+                            <Text style={[styles.profileName, { color: theme.text }]}>{profile.name}</Text>
                             <View style={styles.profileMeta}>
                                 <View style={[styles.roleBadge, { backgroundColor: theme.primary + '1A' }]}>
-                                    <Text style={[styles.roleBadgeText, { color: theme.primary }]}>NISN :</Text>
+                                    <Text style={[styles.roleBadgeText, { color: theme.primary }]}>
+                                        {profile.badgeLabel}
+                                    </Text>
                                 </View>
-                                <Text style={[styles.idText, { color: theme.subtext }]}>20230456</Text>
+                                <Text style={[styles.idText, { color: theme.subtext }]}>
+                                    {profile.badgeValue}
+                                </Text>
+                            </View>
+                            {/* Role chip */}
+                            <View style={[styles.roleChip, { backgroundColor: theme.surface }]}>
+                                <Text style={[styles.roleChipText, { color: theme.subtext }]}>
+                                    {role.charAt(0).toUpperCase() + role.slice(1)}
+                                </Text>
                             </View>
                         </View>
                     </View>
@@ -68,7 +123,7 @@ export default function ProfileScreen() {
                 <View style={styles.sectionContainer}>
                     <View style={[styles.listCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
                         <View style={styles.listCardHeader}>
-                            <Text style={[styles.listCardTitle, { color: theme.text }]}>PERSONAL INFORMATION</Text>
+                            <Text style={[styles.listCardTitle, { color: theme.text }]}>INFORMASI PERSONAL</Text>
                         </View>
 
                         <View style={[styles.listItem, { borderBottomColor: theme.border }]}>
@@ -76,28 +131,30 @@ export default function ProfileScreen() {
                                 <MaterialIcons name="mail" size={20} color={theme.primary} />
                             </View>
                             <View style={styles.listContent}>
-                                <Text style={[styles.listLabel, { color: theme.subtext }]}>Email Address</Text>
-                                <Text style={[styles.listValue, { color: theme.text }]}>alex.johnson@school.edu</Text>
+                                <Text style={[styles.listLabel, { color: theme.subtext }]}>{emailLabel}</Text>
+                                <Text style={[styles.listValue, { color: theme.text }]}>{profile.email}</Text>
                             </View>
                         </View>
 
-                        <View style={[styles.listItem, { borderBottomColor: theme.border }]}>
-                            <View style={[styles.listIconContainer, { backgroundColor: theme.primary + '1A' }]}>
-                                <MaterialIcons name="call" size={20} color={theme.primary} />
+                        {role === 'siswa' && (
+                            <View style={[styles.listItem, { borderBottomColor: theme.border }]}>
+                                <View style={[styles.listIconContainer, { backgroundColor: theme.primary + '1A' }]}>
+                                    <MaterialIcons name="call" size={20} color={theme.primary} />
+                                </View>
+                                <View style={styles.listContent}>
+                                    <Text style={[styles.listLabel, { color: theme.subtext }]}>Kelas ID</Text>
+                                    <Text style={[styles.listValue, { color: theme.text }]}>{profile.phone}</Text>
+                                </View>
                             </View>
-                            <View style={styles.listContent}>
-                                <Text style={[styles.listLabel, { color: theme.subtext }]}>Phone Number</Text>
-                                <Text style={[styles.listValue, { color: theme.text }]}>+1 (555) 012-3456</Text>
-                            </View>
-                        </View>
+                        )}
 
                         <View style={[styles.listItem, { borderBottomWidth: 0 }]}>
                             <View style={[styles.listIconContainer, { backgroundColor: theme.primary + '1A' }]}>
                                 <MaterialIcons name="location-on" size={20} color={theme.primary} />
                             </View>
                             <View style={styles.listContent}>
-                                <Text style={[styles.listLabel, { color: theme.subtext }]}>Kelas</Text>
-                                <Text style={[styles.listValue, { color: theme.text }]}>Computer Science & Engineering</Text>
+                                <Text style={[styles.listLabel, { color: theme.subtext }]}>{extraLabel}</Text>
+                                <Text style={[styles.listValue, { color: theme.text }]}>{profile.extra}</Text>
                             </View>
                         </View>
                     </View>
@@ -107,7 +164,7 @@ export default function ProfileScreen() {
                 <View style={styles.sectionContainer}>
                     <View style={[styles.listCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
                         <View style={styles.listCardHeader}>
-                            <Text style={[styles.listCardTitle, { color: theme.text }]}>ACCOUNT SETTINGS</Text>
+                            <Text style={[styles.listCardTitle, { color: theme.text }]}>PENGATURAN AKUN</Text>
                         </View>
 
                         <TouchableOpacity style={[styles.listItem, { borderBottomColor: theme.border }]} onPress={handleThemeToggle}>
@@ -115,7 +172,7 @@ export default function ProfileScreen() {
                                 <MaterialIcons name={getThemeIcon()} size={20} color={theme.icon} />
                             </View>
                             <View style={styles.listContent}>
-                                <Text style={[styles.listValue, { color: theme.text }]}>App Theme</Text>
+                                <Text style={[styles.listValue, { color: theme.text }]}>Tema Aplikasi</Text>
                             </View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Text style={{ color: theme.subtext, fontSize: 14 }}>{getThemeText()}</Text>
@@ -128,27 +185,17 @@ export default function ProfileScreen() {
                                 <MaterialIcons name="notifications" size={20} color={theme.icon} />
                             </View>
                             <View style={styles.listContent}>
-                                <Text style={[styles.listValue, { color: theme.text }]}>Notification Settings</Text>
+                                <Text style={[styles.listValue, { color: theme.text }]}>Notifikasi</Text>
                             </View>
                             <MaterialIcons name="chevron-right" size={20} color={theme.icon} />
                         </TouchableOpacity>
 
-                        <TouchableOpacity style={[styles.listItem, { borderBottomColor: theme.border }]}>
-                            <View style={styles.listIconContainerPlain}>
-                                <MaterialIcons name="lock" size={20} color={theme.icon} />
-                            </View>
-                            <View style={styles.listContent}>
-                                <Text style={[styles.listValue, { color: theme.text }]}>Security & Privacy</Text>
-                            </View>
-                            <MaterialIcons name="chevron-right" size={20} color={theme.icon} />
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]}>
+                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]} onPress={logout}>
                             <View style={styles.listIconContainerPlain}>
                                 <MaterialIcons name="logout" size={20} color="#ef4444" />
                             </View>
                             <View style={styles.listContent}>
-                                <Text style={[styles.listValue, { color: '#ef4444' }]}>Log Out</Text>
+                                <Text style={[styles.listValue, { color: '#ef4444' }]}>Keluar</Text>
                             </View>
                         </TouchableOpacity>
                     </View>
@@ -176,12 +223,6 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         borderBottomWidth: 1,
         zIndex: 10,
-    },
-    iconButton: {
-        width: 40,
-        height: 40,
-        alignItems: 'center',
-        justifyContent: 'center',
     },
     headerTitle: {
         flex: 1,
@@ -234,7 +275,7 @@ const styles = StyleSheet.create({
     },
     profileInfoText: {
         alignItems: 'center',
-        marginBottom: 16,
+        marginBottom: 8,
     },
     profileName: {
         fontSize: 20,
@@ -262,18 +303,15 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: '500',
     },
-    editProfileButton: {
-        width: '100%',
-        height: 40,
-        borderRadius: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
+    roleChip: {
+        marginTop: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 4,
+        borderRadius: 9999,
     },
-    editProfileButtonText: {
-        color: '#ffffff',
-        fontSize: 14,
-        fontWeight: '700',
-        letterSpacing: 0.5,
+    roleChipText: {
+        fontSize: 12,
+        fontWeight: '600',
     },
     listCard: {
         borderRadius: 12,
