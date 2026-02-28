@@ -11,6 +11,10 @@ func SetupRoutes(r *gin.Engine) {
 	api := r.Group("/api")
 
 	{
+		// Auth
+		api.POST("/auth/login-web", controllers.LoginWeb)
+		api.POST("/auth/login-android", controllers.LoginAndroid)
+
 		// Role
 		api.GET("/role", controllers.GetRole)
 		api.GET("/role/:id", controllers.GetRoleByID)
