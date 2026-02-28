@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     View,
     Text,
@@ -8,143 +8,460 @@ import {
     SafeAreaView,
     Platform,
     StatusBar,
+    Alert,
+    ActivityIndicator,
+    Animated,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { router } from 'expo-router';
+import * as Location from 'expo-location';
+import * as ImagePicker from 'expo-image-picker';
+
+type AttendanceStatus = 'hadir' | 'sakit' | 'izin';
+
+interface StatusOption {
+    value: AttendanceStatus;
+    label: string;
+    icon: keyof typeof MaterialIcons.glyphMap;
+    color: string;
+    bgColor: string;
+}
+
+const STATUS_OPTIONS: StatusOption[] = [
+    { value: 'hadir', label: 'Hadir', icon: 'check-circle', color: '#16a34a', bgColor: '#dcfce7' },
+    { value: 'sakit', label: 'Sakit', icon: 'local-hospital', color: '#dc2626', bgColor: '#fef2f2' },
+    { value: 'izin', label: 'Izin', icon: 'event-busy', color: '#f59e0b', bgColor: '#fffbeb' },
+];
 
 export default function PresensiDetailScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'light'];
 
-    const [attendanceStatus, setAttendanceStatus] = useState('present');
+    const [attendanceStatus, setAttendanceStatus] = useState<AttendanceStatus>('hadir');
+    const [selfieUri, setSelfieUri] = useState<string | null>(null);
+    const [documentUri, setDocumentUri] = useState<string | null>(null);
+    const [documentName, setDocumentName] = useState<string | null>(null);
+    const [currentDate, setCurrentDate] = useState('');
+    const [currentTime, setCurrentTime] = useState('');
+    const [location, setLocation] = useState<Location.LocationObject | null>(null);
+    const [address, setAddress] = useState<string>('Mengambil lokasi...');
+    const [loadingLocation, setLoadingLocation] = useState(true);
+    const [mapUrl, setMapUrl] = useState<string | null>(null);
+
+    const pulseAnim = useRef(new Animated.Value(1)).current;
+
+    // Pulse animation for location pin
+    useEffect(() => {
+        const pulse = Animated.loop(
+            Animated.sequence([
+                Animated.timing(pulseAnim, { toValue: 1.3, duration: 1000, useNativeDriver: true }),
+                Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+            ])
+        );
+        pulse.start();
+        return () => pulse.stop();
+    }, [pulseAnim]);
+
+    // Update date & time every second
+    useEffect(() => {
+        const updateDateTime = () => {
+            const now = new Date();
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            setCurrentDate(`${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}`);
+            setCurrentTime(
+                `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WITA`
+            );
+        };
+        updateDateTime();
+        const interval = setInterval(updateDateTime, 1000);
+        return () => clearInterval(interval);
+    }, []);
+
+    // Get location on mount
+    useEffect(() => {
+        (async () => {
+            setLoadingLocation(true);
+            const { status } = await Location.requestForegroundPermissionsAsync();
+            if (status !== 'granted') {
+                setAddress('Izin lokasi ditolak');
+                setLoadingLocation(false);
+                return;
+            }
+            try {
+                const loc = await Location.getCurrentPositionAsync({
+                    accuracy: Location.Accuracy.High,
+                });
+                setLocation(loc);
+
+                // Generate static map URL using OpenStreetMap tiles
+                const lat = loc.coords.latitude;
+                const lon = loc.coords.longitude;
+                const zoom = 16;
+                setMapUrl(
+                    `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=${zoom}&size=600x300&markers=${lat},${lon},red-pushpin`
+                );
+
+                // Reverse geocode
+                const [addr] = await Location.reverseGeocodeAsync({
+                    latitude: lat,
+                    longitude: lon,
+                });
+                if (addr) {
+                    const parts = [addr.street, addr.district, addr.subregion, addr.city, addr.region, addr.postalCode].filter(Boolean);
+                    setAddress(parts.join(', ') || 'Lokasi terdeteksi');
+                }
+            } catch {
+                setAddress('Gagal mendapatkan lokasi');
+            }
+            setLoadingLocation(false);
+        })();
+    }, []);
+
+    // Take selfie using camera only (no gallery)
+    const handleTakeSelfie = async () => {
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== 'granted') {
+            Alert.alert('Izin Diperlukan', 'Izin kamera diperlukan untuk mengambil foto selfie.');
+            return;
+        }
+
+        const result = await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            aspect: [3, 4],
+            quality: 0.8,
+            cameraType: ImagePicker.CameraType.front,
+        });
+
+        if (!result.canceled && result.assets[0]) {
+            setSelfieUri(result.assets[0].uri);
+        }
+    };
+
+    // Pick document using camera only for Sakit/Izin documents
+    const handlePickDocument = async () => {
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== 'granted') {
+            Alert.alert('Izin Diperlukan', 'Izin kamera diperlukan untuk mengambil foto dokumen.');
+            return;
+        }
+
+        const result = await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            allowsEditing: false,
+            quality: 0.8,
+        });
+
+        if (!result.canceled && result.assets[0]) {
+            setDocumentUri(result.assets[0].uri);
+            const uriParts = result.assets[0].uri.split('/');
+            setDocumentName(uriParts[uriParts.length - 1]);
+        }
+    };
+
+    const selectedStatus = STATUS_OPTIONS.find(s => s.value === attendanceStatus)!;
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.card }]}>
             {/* Header */}
             <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
                 <TouchableOpacity
-                    style={[styles.backButton, { backgroundColor: 'transparent' }]}
+                    style={[styles.backButton, { backgroundColor: theme.surface }]}
                     onPress={() => router.back()}
+                    activeOpacity={0.7}
                 >
-                    <MaterialIcons name="arrow-back" size={24} color={theme.text} />
+                    <MaterialIcons name="arrow-back-ios-new" size={18} color={theme.text} />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: theme.text }]}>Absen Kamera</Text>
+                <View style={styles.headerCenter}>
+                    <Text style={[styles.headerTitle, { color: theme.text }]}>Presensi</Text>
+                    <Text style={[styles.headerSubtitle, { color: theme.subtext }]}>Absen Kamera</Text>
+                </View>
+                <View style={styles.headerRight} />
             </View>
 
-            <ScrollView style={[styles.scrollView, { backgroundColor: theme.background }]} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                style={[styles.scrollView, { backgroundColor: theme.background }]}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.scrollContent}
+            >
                 {/* Info Banner */}
                 <View style={styles.bannerContainer}>
-                    <View style={[styles.banner, { backgroundColor: theme.primary + '11', borderColor: theme.primary + '33' }]}>
-                        <MaterialIcons name="info" size={24} color={theme.primary} style={styles.bannerIcon} />
+                    <View style={[styles.banner, { backgroundColor: theme.primary + '0D', borderColor: theme.primary + '22' }]}>
+                        <View style={[styles.bannerIconWrap, { backgroundColor: theme.primary + '1A' }]}>
+                            <MaterialIcons name="info-outline" size={20} color={theme.primary} />
+                        </View>
                         <View style={styles.bannerTextContainer}>
-                            <Text style={[styles.bannerTitle, { color: theme.text }]}>Absen harus Foto Selfie ya!</Text>
+                            <Text style={[styles.bannerTitle, { color: theme.text }]}>Foto Selfie Wajib!</Text>
                             <Text style={[styles.bannerSubtitle, { color: theme.subtext }]}>
-                                Pastikan wajah terlihat jelas dan pencahayaan cukup.
+                                Pastikan wajah terlihat jelas dan pencahayaan cukup
                             </Text>
                         </View>
                     </View>
                 </View>
 
-                {/* Selfie Placeholder Section */}
+                {/* Selfie Section */}
                 <View style={styles.sectionContainer}>
-                    <TouchableOpacity
-                        style={[
-                            styles.selfiePlaceholder,
-                            { backgroundColor: theme.surface + '80', borderColor: theme.border },
-                        ]}
-                    >
-                        <View style={[styles.selfieIconContainer, { backgroundColor: theme.primary + '1A' }]}>
-                            <MaterialIcons name="add-a-photo" size={32} color={theme.primary} />
+                    <View style={styles.sectionTitleRow}>
+                        <MaterialIcons name="camera-alt" size={16} color={theme.primary} />
+                        <Text style={[styles.sectionTitle, { color: theme.text }]}>FOTO SELFIE</Text>
+                    </View>
+                    {selfieUri ? (
+                        <View style={[styles.selfiePreviewCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                            {/* Face frame overlay on preview */}
+                            <View style={styles.selfiePreviewWrapper}>
+                                <Image
+                                    source={{ uri: selfieUri }}
+                                    style={styles.selfiePreviewImage}
+                                    contentFit="cover"
+                                />
+                                {/* Decorative frame corners */}
+                                <View style={[styles.frameCorner, styles.frameTopLeft, { borderColor: theme.primary }]} />
+                                <View style={[styles.frameCorner, styles.frameTopRight, { borderColor: theme.primary }]} />
+                                <View style={[styles.frameCorner, styles.frameBottomLeft, { borderColor: theme.primary }]} />
+                                <View style={[styles.frameCorner, styles.frameBottomRight, { borderColor: theme.primary }]} />
+                            </View>
+                            <View style={styles.selfiePreviewActions}>
+                                <View style={styles.selfieSuccessRow}>
+                                    <MaterialIcons name="check-circle" size={18} color="#16a34a" />
+                                    <Text style={[styles.selfieSuccessText, { color: '#16a34a' }]}>Foto berhasil diambil</Text>
+                                </View>
+                                <TouchableOpacity
+                                    style={[styles.retakeButton, { backgroundColor: theme.primary + '12' }]}
+                                    onPress={handleTakeSelfie}
+                                    activeOpacity={0.7}
+                                >
+                                    <MaterialIcons name="refresh" size={16} color={theme.primary} />
+                                    <Text style={[styles.retakeText, { color: theme.primary }]}>Ulangi</Text>
+                                </TouchableOpacity>
+                            </View>
                         </View>
-                        <View style={styles.selfieTextContainer}>
-                            <Text style={[styles.selfieTitle, { color: theme.text }]}>Ambil Foto Selfie</Text>
-                            <Text style={[styles.selfieSubtitle, { color: theme.subtext }]}>Ketuk untuk membuka kamera</Text>
-                        </View>
-                        <View style={[styles.cameraButton, { backgroundColor: theme.primary }]}>
-                            <Text style={styles.cameraButtonText}>Buka Kamera</Text>
-                        </View>
-                    </TouchableOpacity>
+                    ) : (
+                        <TouchableOpacity
+                            style={[styles.selfiePlaceholder, { backgroundColor: theme.card, borderColor: theme.primary + '44' }]}
+                            onPress={handleTakeSelfie}
+                            activeOpacity={0.7}
+                        >
+                            {/* Face frame illustration */}
+                            <View style={[styles.faceFrameOuter, { borderColor: theme.primary + '33' }]}>
+                                <View style={[styles.faceFrameInner, { backgroundColor: theme.primary + '0A' }]}>
+                                    <MaterialIcons name="face" size={48} color={theme.primary + '66'} />
+                                </View>
+                                {/* Frame corners */}
+                                <View style={[styles.miniCorner, styles.miniTL, { borderColor: theme.primary }]} />
+                                <View style={[styles.miniCorner, styles.miniTR, { borderColor: theme.primary }]} />
+                                <View style={[styles.miniCorner, styles.miniBL, { borderColor: theme.primary }]} />
+                                <View style={[styles.miniCorner, styles.miniBR, { borderColor: theme.primary }]} />
+                            </View>
+                            <View style={styles.selfieTextContainer}>
+                                <Text style={[styles.selfieTitle, { color: theme.text }]}>Ambil Foto Selfie</Text>
+                                <Text style={[styles.selfieSubtitle, { color: theme.subtext }]}>Ketuk untuk membuka kamera depan</Text>
+                            </View>
+                            <View style={[styles.cameraButton, { backgroundColor: theme.primary }]}>
+                                <MaterialIcons name="camera-alt" size={18} color="#fff" />
+                                <Text style={styles.cameraButtonText}>Buka Kamera</Text>
+                            </View>
+                        </TouchableOpacity>
+                    )}
                 </View>
 
                 {/* Date & Time Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>TANGGAL & WAKTU</Text>
-                    <View style={[styles.dateTimeContainer, { backgroundColor: theme.card }]}>
-                        <View style={[styles.dateTimeIconContainer, { backgroundColor: theme.surface }]}>
-                            <MaterialIcons name="calendar-today" size={20} color={theme.primary} />
+                    <View style={styles.sectionTitleRow}>
+                        <MaterialIcons name="schedule" size={16} color={theme.primary} />
+                        <Text style={[styles.sectionTitle, { color: theme.text }]}>TANGGAL & WAKTU</Text>
+                    </View>
+                    <View style={[styles.dateTimeCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                        <View style={[styles.dateTimeIconContainer, { backgroundColor: theme.primary + '12' }]}>
+                            <MaterialIcons name="calendar-today" size={22} color={theme.primary} />
                         </View>
-                        <View>
-                            <Text style={[styles.dateText, { color: theme.text }]}>05 Aug 2025</Text>
-                            <Text style={[styles.timeText, { color: theme.subtext }]}>09:35:33 WIB</Text>
+                        <View style={styles.dateTimeInfo}>
+                            <Text style={[styles.dateText, { color: theme.text }]}>{currentDate || '...'}</Text>
+                            <Text style={[styles.timeText, { color: theme.primary }]}>{currentTime || '...'}</Text>
+                        </View>
+                        <View style={[styles.liveBadge, { backgroundColor: '#dcfce7' }]}>
+                            <View style={styles.liveDot} />
+                            <Text style={styles.liveText}>Live</Text>
                         </View>
                     </View>
                 </View>
 
                 {/* Location Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>LOKASI PRESENSI</Text>
-                    <View style={[styles.locationCard, { borderColor: theme.border }]}>
+                    <View style={styles.sectionTitleRow}>
+                        <MaterialIcons name="location-on" size={16} color={theme.primary} />
+                        <Text style={[styles.sectionTitle, { color: theme.text }]}>LOKASI PRESENSI</Text>
+                    </View>
+                    <View style={[styles.locationCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
                         {/* Map Area */}
                         <View style={[styles.mapContainer, { backgroundColor: theme.surface }]}>
-                            <Image
-                                source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBIkPgHXgXgDEkixIv6lGcp56GtpzKUFQp_jCFpfIA1-gwOUV_GQrhCGM3C_1-HCXyhpJHH1KU-hQFSVM6OpkXZQ_AQAaWZXsVrEx2VwTPpyWx1rnP9srXmGhoZFFr2Sf46aZNhJpxKbVTIH_VG2o5oi8QGaqB_oBmXPgboVRK0IroE1XkQrlTGQn90K7Abr3cNtLIwhjrcAlerU6ck0XUNqHZX5mtJXqCPWzNPITsweRFe8CL6ibVjWGpsasKJD4136DOPbtwU9FA' }}
-                                style={styles.mapImage}
-                                contentFit="cover"
-                            />
-                            <View style={styles.mapOverlay}>
-                                <View style={[styles.locationPinOuter, { backgroundColor: theme.primary + '33', borderColor: theme.primary }]} />
-                                <MaterialIcons name="location-on" size={40} color={theme.primary} style={styles.locationPinInner} />
-                            </View>
+                            {loadingLocation ? (
+                                <View style={styles.mapLoading}>
+                                    <ActivityIndicator size="large" color={theme.primary} />
+                                    <Text style={[styles.mapLoadingText, { color: theme.subtext }]}>Mengambil lokasi...</Text>
+                                </View>
+                            ) : mapUrl ? (
+                                <>
+                                    <Image
+                                        source={{ uri: mapUrl }}
+                                        style={styles.mapImage}
+                                        contentFit="cover"
+                                    />
+                                    <View style={styles.mapOverlay}>
+                                        <Animated.View
+                                            style={[
+                                                styles.locationPulse,
+                                                { backgroundColor: theme.primary + '22', transform: [{ scale: pulseAnim }] },
+                                            ]}
+                                        />
+                                        <View style={[styles.locationDot, { backgroundColor: theme.primary, borderColor: '#fff' }]} />
+                                    </View>
+                                </>
+                            ) : (
+                                <View style={styles.mapLoading}>
+                                    <MaterialIcons name="location-off" size={32} color={theme.subtext} />
+                                    <Text style={[styles.mapLoadingText, { color: theme.subtext }]}>Lokasi tidak tersedia</Text>
+                                </View>
+                            )}
                         </View>
                         {/* Address Info */}
-                        <View style={[styles.addressContainer, { backgroundColor: theme.card }]}>
-                            <MaterialIcons name="near-me" size={20} color={theme.icon} style={styles.addressIcon} />
-                            <Text style={[styles.addressText, { color: theme.subtext }]}>
-                                Jl. Jenderal Sudirman No.Kav 52-53, Senayan, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12190
+                        <View style={[styles.addressContainer, { borderTopColor: theme.border }]}>
+                            <View style={[styles.addressIconWrap, { backgroundColor: theme.primary + '12' }]}>
+                                <MaterialIcons name="near-me" size={16} color={theme.primary} />
+                            </View>
+                            <View style={styles.addressTextWrap}>
+                                <Text style={[styles.addressLabel, { color: theme.subtext }]}>Alamat saat ini</Text>
+                                <Text style={[styles.addressText, { color: theme.text }]}>{address}</Text>
+                            </View>
+                        </View>
+                        {location && (
+                            <View style={[styles.coordsContainer, { borderTopColor: theme.border }]}>
+                                <Text style={[styles.coordsText, { color: theme.subtext }]}>
+                                    {location.coords.latitude.toFixed(6)}, {location.coords.longitude.toFixed(6)}
+                                </Text>
+                            </View>
+                        )}
+                    </View>
+                </View>
+
+                {/* Attendance Status Selection */}
+                <View style={styles.sectionContainer}>
+                    <View style={styles.sectionTitleRow}>
+                        <MaterialIcons name="assignment" size={16} color={theme.primary} />
+                        <Text style={[styles.sectionTitle, { color: theme.text }]}>KETERANGAN</Text>
+                    </View>
+                    <View style={styles.statusGrid}>
+                        {STATUS_OPTIONS.map((option) => {
+                            const isSelected = attendanceStatus === option.value;
+                            return (
+                                <TouchableOpacity
+                                    key={option.value}
+                                    style={[
+                                        styles.statusCard,
+                                        {
+                                            backgroundColor: isSelected ? option.bgColor : theme.card,
+                                            borderColor: isSelected ? option.color : theme.border,
+                                            borderWidth: isSelected ? 2 : 1,
+                                        },
+                                    ]}
+                                    onPress={() => {
+                                        setAttendanceStatus(option.value);
+                                        // Clear document when switching to hadir
+                                        if (option.value === 'hadir') {
+                                            setDocumentUri(null);
+                                            setDocumentName(null);
+                                        }
+                                    }}
+                                    activeOpacity={0.7}
+                                >
+                                    <View style={[styles.statusIconWrap, { backgroundColor: isSelected ? option.color + '1A' : theme.surface }]}>
+                                        <MaterialIcons name={option.icon} size={24} color={isSelected ? option.color : theme.icon} />
+                                    </View>
+                                    <Text
+                                        style={[
+                                            styles.statusLabel,
+                                            { color: isSelected ? option.color : theme.text, fontWeight: isSelected ? '700' : '500' },
+                                        ]}
+                                    >
+                                        {option.label}
+                                    </Text>
+                                    {isSelected && (
+                                        <View style={[styles.statusCheck, { backgroundColor: option.color }]}>
+                                            <MaterialIcons name="check" size={12} color="#fff" />
+                                        </View>
+                                    )}
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+                </View>
+
+                {/* Document Upload Section - Only show for Sakit/Izin */}
+                {attendanceStatus !== 'hadir' && (
+                    <View style={styles.sectionContainer}>
+                        <View style={styles.sectionTitleRow}>
+                            <MaterialIcons name="attach-file" size={16} color={theme.primary} />
+                            <Text style={[styles.sectionTitle, { color: theme.text }]}>UPLOAD SURAT PENDUKUNG</Text>
+                            <View style={[styles.requiredBadge, { backgroundColor: '#fef2f2' }]}>
+                                <Text style={styles.requiredText}>Wajib</Text>
+                            </View>
+                        </View>
+
+                        {documentUri ? (
+                            <View style={[styles.documentPreviewCard, { backgroundColor: theme.card, borderColor: '#16a34a44' }]}>
+                                <Image source={{ uri: documentUri }} style={styles.documentPreviewImage} contentFit="cover" />
+                                <View style={styles.documentPreviewInfo}>
+                                    <View style={styles.documentSuccessRow}>
+                                        <MaterialIcons name="check-circle" size={16} color="#16a34a" />
+                                        <Text style={[styles.documentFileName, { color: theme.text }]} numberOfLines={1}>
+                                            {documentName || 'Dokumen'}
+                                        </Text>
+                                    </View>
+                                    <TouchableOpacity
+                                        style={[styles.documentRemoveBtn, { backgroundColor: '#fef2f2' }]}
+                                        onPress={() => {
+                                            setDocumentUri(null);
+                                            setDocumentName(null);
+                                        }}
+                                        activeOpacity={0.7}
+                                    >
+                                        <MaterialIcons name="close" size={14} color="#dc2626" />
+                                        <Text style={styles.documentRemoveText}>Hapus</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ) : (
+                            <TouchableOpacity
+                                style={[styles.uploadPlaceholder, { backgroundColor: theme.card, borderColor: theme.primary + '44' }]}
+                                onPress={handlePickDocument}
+                                activeOpacity={0.7}
+                            >
+                                <View style={[styles.uploadIconContainer, { backgroundColor: theme.primary + '0F' }]}>
+                                    <MaterialIcons name="photo-camera" size={28} color={theme.primary} />
+                                </View>
+                                <View style={styles.uploadTextContainer}>
+                                    <Text style={[styles.uploadTitle, { color: theme.text }]}>Foto Surat/Dokumen</Text>
+                                    <Text style={[styles.uploadSubtitle, { color: theme.subtext }]}>
+                                        Ambil foto surat {attendanceStatus === 'sakit' ? 'sakit' : 'izin'} menggunakan kamera
+                                    </Text>
+                                </View>
+                                <View style={[styles.uploadButton, { backgroundColor: theme.primary }]}>
+                                    <MaterialIcons name="camera-alt" size={16} color="#fff" />
+                                    <Text style={styles.uploadButtonText}>Ambil Foto</Text>
+                                </View>
+                            </TouchableOpacity>
+                        )}
+
+                        <View style={[styles.uploadNoteContainer, { backgroundColor: selectedStatus.bgColor }]}>
+                            <MaterialIcons name="warning-amber" size={14} color={selectedStatus.color} />
+                            <Text style={[styles.uploadNote, { color: selectedStatus.color }]}>
+                                Wajib melampirkan surat {attendanceStatus === 'sakit' ? 'sakit dari dokter' : 'izin yang valid'}
                             </Text>
                         </View>
                     </View>
-                </View>
-
-                {/* Attendance Status Dropdown */}
-                <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>KETERANGAN</Text>
-                    <View style={[styles.dropdownContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                        {/* Native dropdowns on React Native are complex without libraries, so we use a mock for visual aspect based strictly on HTML */}
-                        <View style={styles.dropdownInput}>
-                            <Text style={[styles.dropdownText, { color: theme.text }]}>Hadir (Present)</Text>
-                        </View>
-                        <MaterialIcons name="expand-more" size={24} color={theme.icon} style={styles.dropdownIcon} />
-                    </View>
-                </View>
-
-                {/* Document Upload Section */}
-                <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: theme.text }]}>UPLOAD SURAT/DOKUMEN PENDUKUNG</Text>
-                    <TouchableOpacity
-                        style={[
-                            styles.uploadPlaceholder,
-                            { backgroundColor: theme.surface + '4D', borderColor: theme.border },
-                        ]}
-                    >
-                        <View style={[styles.uploadIconContainer, { backgroundColor: theme.primary + '1A' }]}>
-                            <MaterialIcons name="description" size={24} color={theme.primary} />
-                        </View>
-                        <View style={styles.uploadTextContainer}>
-                            <Text style={[styles.uploadTitle, { color: theme.text }]}>Pilih file atau seret ke sini</Text>
-                            <Text style={[styles.uploadSubtitle, { color: theme.subtext }]}>Format PDF, JPG, atau PNG (Maks. 5MB)</Text>
-                        </View>
-                        <View style={[styles.uploadButton, { borderColor: theme.primary }]}>
-                            <Text style={[styles.uploadButtonText, { color: theme.primary }]}>Pilih File</Text>
-                        </View>
-                    </TouchableOpacity>
-                    <Text style={[styles.uploadNote, { color: theme.subtext }]}>
-                        *Wajib diunggah jika memilih status Izin atau Sakit
-                    </Text>
-                </View>
+                )}
 
                 {/* Spacer for fixed button */}
                 <View style={styles.spacer} />
@@ -152,7 +469,27 @@ export default function PresensiDetailScreen() {
 
             {/* Footer Action */}
             <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
-                <TouchableOpacity style={[styles.submitButton, { backgroundColor: theme.primary }]}>
+                <TouchableOpacity
+                    style={[
+                        styles.submitButton,
+                        { backgroundColor: theme.primary },
+                        !selfieUri && { opacity: 0.5 },
+                    ]}
+                    activeOpacity={0.8}
+                    disabled={!selfieUri}
+                    onPress={() => {
+                        if (!selfieUri) {
+                            Alert.alert('Perhatian', 'Silakan ambil foto selfie terlebih dahulu.');
+                            return;
+                        }
+                        if (attendanceStatus !== 'hadir' && !documentUri) {
+                            Alert.alert('Perhatian', 'Silakan lampirkan surat pendukung.');
+                            return;
+                        }
+                        Alert.alert('Berhasil', 'Presensi berhasil disubmit!');
+                    }}
+                >
+                    <MaterialIcons name="send" size={20} color="#fff" />
                     <Text style={styles.submitButtonText}>Submit Presensi</Text>
                 </TouchableOpacity>
             </View>
@@ -168,145 +505,273 @@ const styles = StyleSheet.create({
     header: {
         flexDirection: 'row',
         alignItems: 'center',
-        padding: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
         borderBottomWidth: 1,
         zIndex: 10,
     },
     backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: 36,
+        height: 36,
+        borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    headerTitle: {
+    headerCenter: {
         flex: 1,
-        marginLeft: 8,
+        marginLeft: 12,
+    },
+    headerTitle: {
         fontSize: 18,
         fontWeight: '700',
-        letterSpacing: -0.5,
+        letterSpacing: -0.3,
+    },
+    headerSubtitle: {
+        fontSize: 12,
+        fontWeight: '500',
+        marginTop: 1,
+    },
+    headerRight: {
+        width: 36,
     },
     scrollView: {
         flex: 1,
     },
+    scrollContent: {
+        paddingTop: 8,
+    },
     bannerContainer: {
-        padding: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
     },
     banner: {
         flexDirection: 'row',
-        alignItems: 'flex-start',
-        padding: 16,
-        borderRadius: 8,
+        alignItems: 'center',
+        padding: 14,
+        borderRadius: 12,
         borderWidth: 1,
         gap: 12,
     },
-    bannerIcon: {
-        marginTop: 2,
+    bannerIconWrap: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     bannerTextContainer: {
         flex: 1,
         gap: 2,
     },
     bannerTitle: {
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: '700',
     },
     bannerSubtitle: {
-        fontSize: 12,
+        fontSize: 11,
+        lineHeight: 16,
     },
     sectionContainer: {
         paddingHorizontal: 16,
-        paddingBottom: 16,
+        paddingBottom: 20,
     },
+    sectionTitleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginBottom: 12,
+    },
+    sectionTitle: {
+        fontSize: 12,
+        fontWeight: '700',
+        letterSpacing: 0.8,
+    },
+    // Selfie placeholder
     selfiePlaceholder: {
         flexDirection: 'column',
         alignItems: 'center',
-        paddingVertical: 40,
+        paddingVertical: 32,
         paddingHorizontal: 24,
-        borderRadius: 12,
+        borderRadius: 16,
         borderWidth: 2,
         borderStyle: 'dashed',
         gap: 16,
     },
-    selfieIconContainer: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
+    faceFrameOuter: {
+        width: 110,
+        height: 130,
+        borderRadius: 55,
+        borderWidth: 2,
+        borderStyle: 'dashed',
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+    },
+    faceFrameInner: {
+        width: 90,
+        height: 110,
+        borderRadius: 45,
         alignItems: 'center',
         justifyContent: 'center',
     },
+    miniCorner: {
+        position: 'absolute',
+        width: 20,
+        height: 20,
+        borderWidth: 3,
+    },
+    miniTL: { top: -2, left: -2, borderBottomWidth: 0, borderRightWidth: 0, borderTopLeftRadius: 8 },
+    miniTR: { top: -2, right: -2, borderBottomWidth: 0, borderLeftWidth: 0, borderTopRightRadius: 8 },
+    miniBL: { bottom: -2, left: -2, borderTopWidth: 0, borderRightWidth: 0, borderBottomLeftRadius: 8 },
+    miniBR: { bottom: -2, right: -2, borderTopWidth: 0, borderLeftWidth: 0, borderBottomRightRadius: 8 },
     selfieTextContainer: {
         alignItems: 'center',
         gap: 4,
     },
     selfieTitle: {
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: '700',
     },
     selfieSubtitle: {
-        fontSize: 14,
+        fontSize: 13,
     },
     cameraButton: {
-        marginTop: 8,
-        paddingHorizontal: 24,
-        height: 40,
-        borderRadius: 8,
+        marginTop: 4,
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: 8,
+        paddingHorizontal: 24,
+        height: 44,
+        borderRadius: 12,
     },
     cameraButtonText: {
         color: '#fff',
         fontSize: 14,
         fontWeight: '600',
     },
-    sectionTitle: {
-        fontSize: 14,
-        fontWeight: '700',
-        letterSpacing: 0.5,
-        marginBottom: 12,
-        paddingHorizontal: 4,
+    // Selfie preview
+    selfiePreviewCard: {
+        borderRadius: 16,
+        borderWidth: 1,
+        overflow: 'hidden',
     },
-    dateTimeContainer: {
+    selfiePreviewWrapper: {
+        position: 'relative',
+        height: 280,
+    },
+    selfiePreviewImage: {
+        width: '100%',
+        height: '100%',
+    },
+    frameCorner: {
+        position: 'absolute',
+        width: 32,
+        height: 32,
+        borderWidth: 3,
+    },
+    frameTopLeft: { top: 12, left: 12, borderBottomWidth: 0, borderRightWidth: 0, borderTopLeftRadius: 10 },
+    frameTopRight: { top: 12, right: 12, borderBottomWidth: 0, borderLeftWidth: 0, borderTopRightRadius: 10 },
+    frameBottomLeft: { bottom: 12, left: 12, borderTopWidth: 0, borderRightWidth: 0, borderBottomLeftRadius: 10 },
+    frameBottomRight: { bottom: 12, right: 12, borderTopWidth: 0, borderLeftWidth: 0, borderBottomRightRadius: 10 },
+    selfiePreviewActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: 14,
+    },
+    selfieSuccessRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    selfieSuccessText: {
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    retakeButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 8,
+    },
+    retakeText: {
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    // Date time card
+    dateTimeCard: {
         flexDirection: 'row',
         alignItems: 'center',
         padding: 16,
-        borderRadius: 8,
-        gap: 16,
+        borderRadius: 14,
+        borderWidth: 1,
+        gap: 14,
     },
     dateTimeIconContainer: {
-        width: 40,
-        height: 40,
-        borderRadius: 8,
+        width: 44,
+        height: 44,
+        borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 2,
-        elevation: 2,
+    },
+    dateTimeInfo: {
+        flex: 1,
+        gap: 2,
     },
     dateText: {
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: '600',
     },
     timeText: {
-        fontSize: 14,
-        fontWeight: '500',
+        fontSize: 20,
+        fontWeight: '700',
+        letterSpacing: 1,
     },
+    liveBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 20,
+    },
+    liveDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: '#16a34a',
+    },
+    liveText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: '#16a34a',
+    },
+    // Location card
     locationCard: {
-        borderRadius: 12,
+        borderRadius: 16,
         borderWidth: 1,
         overflow: 'hidden',
     },
     mapContainer: {
-        height: 160,
+        height: 180,
         width: '100%',
         position: 'relative',
+    },
+    mapLoading: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+    },
+    mapLoadingText: {
+        fontSize: 13,
+        fontWeight: '500',
     },
     mapImage: {
         width: '100%',
         height: '100%',
-        opacity: 0.8,
     },
     mapOverlay: {
         position: 'absolute',
@@ -317,65 +782,114 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
-    locationPinOuter: {
+    locationPulse: {
         position: 'absolute',
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        borderWidth: 2,
+        width: 60,
+        height: 60,
+        borderRadius: 30,
     },
-    locationPinInner: {
-        marginTop: -32,
-        textShadowColor: 'rgba(0, 0, 0, 0.25)',
-        textShadowOffset: { width: 0, height: 2 },
-        textShadowRadius: 4,
+    locationDot: {
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        borderWidth: 3,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+        elevation: 5,
     },
     addressContainer: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        padding: 16,
+        padding: 14,
         gap: 12,
+        borderTopWidth: 1,
     },
-    addressIcon: {
+    addressIconWrap: {
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
         marginTop: 2,
+    },
+    addressTextWrap: {
+        flex: 1,
+        gap: 3,
+    },
+    addressLabel: {
+        fontSize: 11,
+        fontWeight: '600',
+        letterSpacing: 0.5,
+        textTransform: 'uppercase',
     },
     addressText: {
         flex: 1,
-        fontSize: 14,
-        lineHeight: 22,
-    },
-    dropdownContainer: {
-        height: 48,
-        borderWidth: 1,
-        borderRadius: 8,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-    },
-    dropdownInput: {
-        flex: 1,
-    },
-    dropdownText: {
-        fontSize: 16,
+        fontSize: 13,
+        lineHeight: 20,
         fontWeight: '500',
     },
-    dropdownIcon: {
-        marginLeft: 12,
+    coordsContainer: {
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderTopWidth: 1,
+        alignItems: 'center',
     },
+    coordsText: {
+        fontSize: 11,
+        fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+        letterSpacing: 0.5,
+    },
+    // Status grid
+    statusGrid: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    statusCard: {
+        flex: 1,
+        alignItems: 'center',
+        paddingVertical: 18,
+        paddingHorizontal: 8,
+        borderRadius: 14,
+        gap: 10,
+        position: 'relative',
+    },
+    statusIconWrap: {
+        width: 48,
+        height: 48,
+        borderRadius: 14,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    statusLabel: {
+        fontSize: 14,
+    },
+    statusCheck: {
+        position: 'absolute',
+        top: 8,
+        right: 8,
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    // Upload section
     uploadPlaceholder: {
         flexDirection: 'column',
         alignItems: 'center',
-        paddingVertical: 24,
+        paddingVertical: 28,
         paddingHorizontal: 24,
-        borderRadius: 12,
+        borderRadius: 16,
         borderWidth: 2,
         borderStyle: 'dashed',
-        gap: 12,
+        gap: 14,
     },
     uploadIconContainer: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: 56,
+        height: 56,
+        borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -385,32 +899,96 @@ const styles = StyleSheet.create({
     },
     uploadTitle: {
         fontSize: 14,
-        fontWeight: '600',
+        fontWeight: '700',
     },
     uploadSubtitle: {
         fontSize: 12,
+        textAlign: 'center',
     },
     uploadButton: {
         marginTop: 4,
-        paddingHorizontal: 20,
-        height: 36,
-        borderRadius: 8,
-        borderWidth: 1,
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: 6,
+        paddingHorizontal: 20,
+        height: 40,
+        borderRadius: 10,
     },
     uploadButtonText: {
-        fontSize: 12,
+        color: '#fff',
+        fontSize: 13,
         fontWeight: '700',
     },
+    uploadNoteContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginTop: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 8,
+    },
     uploadNote: {
-        marginTop: 8,
-        paddingHorizontal: 4,
+        fontSize: 11,
+        fontWeight: '600',
+        flex: 1,
+    },
+    requiredBadge: {
+        marginLeft: 'auto',
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    requiredText: {
         fontSize: 10,
-        fontStyle: 'italic',
+        fontWeight: '700',
+        color: '#dc2626',
+    },
+    // Document preview
+    documentPreviewCard: {
+        flexDirection: 'row',
+        borderRadius: 14,
+        borderWidth: 1,
+        overflow: 'hidden',
+        alignItems: 'center',
+        padding: 10,
+        gap: 12,
+    },
+    documentPreviewImage: {
+        width: 64,
+        height: 64,
+        borderRadius: 10,
+    },
+    documentPreviewInfo: {
+        flex: 1,
+        gap: 8,
+    },
+    documentSuccessRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    documentFileName: {
+        fontSize: 13,
+        fontWeight: '600',
+        flex: 1,
+    },
+    documentRemoveBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 6,
+        alignSelf: 'flex-start',
+    },
+    documentRemoveText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#dc2626',
     },
     spacer: {
-        height: 96,
+        height: 100,
     },
     footer: {
         position: 'absolute',
@@ -421,21 +999,23 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 10,
+        shadowOpacity: 0.06,
+        shadowRadius: 12,
+        elevation: 12,
     },
     submitButton: {
         width: '100%',
-        height: 48,
-        borderRadius: 8,
+        height: 52,
+        borderRadius: 14,
         alignItems: 'center',
         justifyContent: 'center',
+        flexDirection: 'row',
+        gap: 10,
         shadowColor: '#137fec',
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 8,
+        shadowOpacity: 0.25,
+        shadowRadius: 10,
+        elevation: 10,
     },
     submitButtonText: {
         color: '#fff',

@@ -40,6 +40,18 @@ func slugify(s string) string {
 }
 
 func GetInformasi(c *gin.Context) {
+	// Jika ada query param ?jenjang=X, filter berdasarkan jenjang
+	jenjang := c.Query("jenjang")
+	if jenjang != "" {
+		data, err := services.GetInformasiByJenjang(jenjang)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, data)
+		return
+	}
+
 	data, err := services.GetAllInformasi()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

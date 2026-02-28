@@ -1,272 +1,324 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar, ActivityIndicator, RefreshControl } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
-import { ImageBackground } from 'react-native';
+import { API_BASE } from '@/constants/api';
+import { useAuth } from '@/context/AuthContext';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface JadwalItem {
+    id_jadwal: number;
+    hari: string;
+    nama_mapel: string;
+    nama_guru: string;
+    nama_kelas: string;
+    jenjang: string;
+    jam_mulai: string;
+    jam_selesai: string;
+    jam_ke: number;
+}
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const HARI_LIST = ['Semua', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+const HARI_SHORT: Record<string, string> = {
+    Semua: 'All',
+    Senin: 'Sen',
+    Selasa: 'Sel',
+    Rabu: 'Rab',
+    Kamis: 'Kam',
+    Jumat: 'Jum',
+    Sabtu: 'Sab',
+};
+
+// Warna icon mapel berdasarkan index (supaya bervariasi)
+const MAPEL_COLORS = [
+    '#3b82f6', '#ea580c', '#16a34a', '#9333ea', '#e11d48', '#0891b2', '#ca8a04',
+];
+
+const MAPEL_ICONS: Array<keyof typeof MaterialIcons.glyphMap> = [
+    'menu-book', 'science', 'calculate', 'translate', 'computer', 'palette', 'sports-soccer',
+];
+
+function formatTime(t: string): string {
+    if (!t) return '--:--';
+    // Handle "HH:MM:SS" or "HH:MM" and also "0000-01-01T07:00:00Z" ISO format
+    if (t.includes('T')) {
+        const d = new Date(t);
+        const h = d.getUTCHours().toString().padStart(2, '0');
+        const m = d.getUTCMinutes().toString().padStart(2, '0');
+        return `${h}:${m}`;
+    }
+    return t.substring(0, 5);
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ScheduleScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'light'];
+    const { authUser } = useAuth();
+
+    const role = authUser?.role ?? 'admin';
+    const profileData = authUser?.profile ?? {};
+    const userData = authUser?.data ?? {};
+
+    const [activeDay, setActiveDay] = useState('Semua');
+    const [jadwalList, setJadwalList] = useState<JadwalItem[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+
+    const fetchJadwal = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+
+            // Filter berdasarkan role
+            if (role === 'siswa') {
+                const idKelas = userData.id_kelas;
+                if (idKelas) params.append('id_kelas', String(idKelas));
+            } else if (role === 'guru') {
+                const idGuru = profileData.id_guru;
+                if (idGuru) params.append('id_guru', String(idGuru));
+            }
+            // admin: tidak filter, tampilkan semua
+
+            // Filter hari jika bukan "Semua"
+            if (activeDay !== 'Semua') {
+                params.append('hari', activeDay);
+            }
+
+            const qs = params.toString();
+            const url = `${API_BASE}/api/jadwal-pelajaran/enriched${qs ? '?' + qs : ''}`;
+
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Gagal memuat jadwal');
+            const json: JadwalItem[] = await res.json();
+            setJadwalList(json);
+        } catch (err) {
+            console.warn('Fetch jadwal error:', err);
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    }, [activeDay, role, userData.id_kelas, profileData.id_guru]);
+
+    useEffect(() => {
+        setLoading(true);
+        fetchJadwal();
+    }, [fetchJadwal]);
+
+    const onRefresh = () => {
+        setRefreshing(true);
+        fetchJadwal();
+    };
+
+    // Group jadwal by hari untuk tampilan "Semua"
+    const groupByHari = (list: JadwalItem[]) => {
+        const order = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const groups: Record<string, JadwalItem[]> = {};
+        for (const item of list) {
+            if (!groups[item.hari]) groups[item.hari] = [];
+            groups[item.hari].push(item);
+        }
+        return order.filter(h => groups[h]).map(h => ({ hari: h, items: groups[h] }));
+    };
+
+    const grouped = activeDay === 'Semua' ? groupByHari(jadwalList) : [{ hari: activeDay, items: jadwalList }];
+    const totalCount = jadwalList.length;
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.card }]}>
-            <View style={[styles.headerContainer, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-                <View style={styles.headerTop}>
-                    <TouchableOpacity style={styles.iconButton}>
-                        <MaterialIcons name="arrow-back" size={24} color={theme.text} />
-                    </TouchableOpacity>
-                    <Text style={[styles.headerTitle, { color: theme.text }]}>Class Schedule</Text>
-                    <TouchableOpacity style={styles.iconButton}>
-                        <MaterialIcons name="calendar-month" size={24} color={theme.primary} />
-                    </TouchableOpacity>
-                </View>
-
-                <View style={styles.calendarStrip}>
-                    <TouchableOpacity style={[styles.dayItem, styles.dayItemActive, { borderBottomColor: theme.primary }]}>
-                        <Text style={[styles.dayNameText, { color: theme.primary }]}>MON</Text>
-                        <Text style={[styles.dayNumberText, { color: theme.primary }]}>23</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.dayItem, { borderBottomColor: 'transparent' }]}>
-                        <Text style={[styles.dayNameText, { color: theme.subtext }]}>TUE</Text>
-                        <Text style={[styles.dayNumberText, { color: theme.subtext }]}>24</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.dayItem, { borderBottomColor: 'transparent' }]}>
-                        <Text style={[styles.dayNameText, { color: theme.subtext }]}>WED</Text>
-                        <Text style={[styles.dayNumberText, { color: theme.subtext }]}>25</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.dayItem, { borderBottomColor: 'transparent' }]}>
-                        <Text style={[styles.dayNameText, { color: theme.subtext }]}>THU</Text>
-                        <Text style={[styles.dayNumberText, { color: theme.subtext }]}>26</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.dayItem, { borderBottomColor: 'transparent' }]}>
-                        <Text style={[styles.dayNameText, { color: theme.subtext }]}>FRI</Text>
-                        <Text style={[styles.dayNumberText, { color: theme.subtext }]}>27</Text>
-                    </TouchableOpacity>
-                </View>
+            {/* Header */}
+            <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+                <Text style={[styles.headerTitle, { color: theme.text }]}>Jadwal Pelajaran</Text>
             </View>
 
-            <ScrollView style={[styles.scrollView, { backgroundColor: theme.background }]} showsVerticalScrollIndicator={false}>
-                <View style={styles.contentContainer}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={[styles.sectionTitle, { color: theme.text }]}>Today's Sessions</Text>
-                        <View style={[styles.countBadge, { backgroundColor: theme.primary + '1A' }]}>
-                            <Text style={[styles.countBadgeText, { color: theme.primary }]}>4 Classes</Text>
-                        </View>
-                    </View>
-
-                    <View style={styles.timelineContainer}>
-                        {/* Timeline Line */}
-                        <View style={[styles.timelineLine, { backgroundColor: theme.border }]} />
-
-                        {/* Class 1 (Active) */}
-                        <View style={styles.timelineItem}>
-                            <View style={[styles.timelineDot, { backgroundColor: theme.primary, borderColor: theme.background }]} />
-                            <View style={[styles.timelineCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                                <View style={styles.cardHeader}>
-                                    <View style={styles.timeAndTitle}>
-                                        <Text style={[styles.timeText, { color: theme.primary }]}>08:00 - 09:30</Text>
-                                        <Text style={[styles.classTitle, { color: theme.text }]}>Advanced Mathematics</Text>
-                                    </View>
-                                    <View style={[styles.iconBox, { backgroundColor: theme.primary + '1A' }]}>
-                                        <MaterialIcons name="calculate" size={20} color={theme.primary} />
-                                    </View>
-                                </View>
-
-                                <View style={styles.cardDetails}>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="person" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Dr. Robert Smith</Text>
-                                    </View>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="meeting-room" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Room 302</Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.cardActions}>
-                                    <TouchableOpacity style={[styles.primaryAction, { backgroundColor: theme.primary }]}>
-                                        <MaterialIcons name="description" size={16} color="#ffffff" style={{ marginRight: 6 }} />
-                                        <Text style={styles.primaryActionText}>Materials</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity style={[styles.secondaryAction, { backgroundColor: theme.surface }]}>
-                                        <MaterialIcons name="more-horiz" size={20} color={theme.text} />
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        </View>
-
-                        {/* Class 2 */}
-                        <View style={styles.timelineItem}>
-                            <View style={[styles.timelineDot, { backgroundColor: theme.icon, borderColor: theme.background }]} />
-                            <View style={[styles.timelineCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                                <View style={styles.cardHeader}>
-                                    <View style={styles.timeAndTitle}>
-                                        <Text style={[styles.timeText, { color: theme.subtext }]}>10:00 - 11:30</Text>
-                                        <Text style={[styles.classTitle, { color: theme.text }]}>Physics Laboratory</Text>
-                                    </View>
-                                    <View style={[styles.iconBox, { backgroundColor: 'rgba(234, 88, 12, 0.1)' }]}>
-                                        <MaterialIcons name="science" size={20} color="#ea580c" />
-                                    </View>
-                                </View>
-
-                                <View style={styles.cardDetails}>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="person" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Prof. Elena Vance</Text>
-                                    </View>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="meeting-room" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Lab B-12</Text>
-                                    </View>
-                                </View>
-                            </View>
-                        </View>
-
-                        {/* Class 3 */}
-                        <View style={styles.timelineItem}>
-                            <View style={[styles.timelineDot, { backgroundColor: theme.icon, borderColor: theme.background }]} />
-                            <View style={[styles.timelineCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                                <View style={styles.cardHeader}>
-                                    <View style={styles.timeAndTitle}>
-                                        <Text style={[styles.timeText, { color: theme.subtext }]}>13:00 - 14:30</Text>
-                                        <Text style={[styles.classTitle, { color: theme.text }]}>Digital Communications</Text>
-                                    </View>
-                                    <View style={[styles.iconBox, { backgroundColor: 'rgba(22, 163, 74, 0.1)' }]}>
-                                        <MaterialIcons name="settings-input-antenna" size={20} color="#16a34a" />
-                                    </View>
-                                </View>
-
-                                <View style={styles.cardDetails}>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="person" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Dr. Marcus Thorne</Text>
-                                    </View>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="meeting-room" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Room 405</Text>
-                                    </View>
-                                </View>
-                            </View>
-                        </View>
-
-                        {/* Class 4 */}
-                        <View style={styles.timelineItem}>
-                            <View style={[styles.timelineDot, { backgroundColor: theme.icon, borderColor: theme.background }]} />
-                            <View style={[styles.timelineCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                                <View style={styles.cardHeader}>
-                                    <View style={styles.timeAndTitle}>
-                                        <Text style={[styles.timeText, { color: theme.subtext }]}>15:00 - 16:30</Text>
-                                        <Text style={[styles.classTitle, { color: theme.text }]}>Academic English II</Text>
-                                    </View>
-                                    <View style={[styles.iconBox, { backgroundColor: 'rgba(147, 51, 234, 0.1)' }]}>
-                                        <MaterialIcons name="translate" size={20} color="#9333ea" />
-                                    </View>
-                                </View>
-
-                                <View style={styles.cardDetails}>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="person" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Ms. Sarah Jenkins</Text>
-                                    </View>
-                                    <View style={styles.detailRow}>
-                                        <MaterialIcons name="meeting-room" size={16} color={theme.subtext} />
-                                        <Text style={[styles.detailText, { color: theme.subtext }]}>Language Center</Text>
-                                    </View>
-                                </View>
-                            </View>
-                        </View>
-                    </View>
-
-                    {/* Map Section */}
-                    <View style={styles.mapSection}>
-                        <View style={[styles.mapContainer, { borderColor: theme.border }]}>
-                            <ImageBackground
-                                source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAeo30_MdbXiuNs2vaSSaK7jMSQbHTkMe0W3ewTcJvXEYO465_d1nuq-Ug9614g16zpXWcDQ4MQHQ67IzJp6Aws-UGpCeE9CLQWVBwL_ytEs-Ii4pI9g-RjKSblBYaKBN8ylal4QUb6ERD4kcMYKIbE4r6yAPoTEpoOh2--G2WHnP1fz0XNzwEpeI5Y-J7VlO4EULW_uLa5kdX9Zp4bNh30belG6BbLUa_svWiO04o4mqt0z656613kVuydwK7tcp44-6m55C303jQ' }}
-                                style={styles.mapImage}
+            {/* Day Filter */}
+            <View style={[styles.dayFilterContainer, { borderBottomColor: theme.border }]}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayFilterContent}>
+                    {HARI_LIST.map(hari => {
+                        const isActive = activeDay === hari;
+                        return (
+                            <TouchableOpacity
+                                key={hari}
+                                style={[
+                                    styles.dayChip,
+                                    isActive
+                                        ? { backgroundColor: theme.primary }
+                                        : { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 },
+                                ]}
+                                onPress={() => setActiveDay(hari)}
                             >
-                                <View style={styles.mapOverlay}>
-                                    <Text style={styles.mapText}>View Campus Map & Navigation</Text>
-                                </View>
-                            </ImageBackground>
-                        </View>
-                    </View>
+                                <Text style={[
+                                    styles.dayChipText,
+                                    { color: isActive ? '#ffffff' : theme.subtext },
+                                ]}>
+                                    {HARI_SHORT[hari] ?? hari}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </ScrollView>
+            </View>
 
-                    <View style={{ height: 100 }} />
-                </View>
+            <ScrollView
+                style={[styles.scrollView, { backgroundColor: theme.background }]}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.primary]} tintColor={theme.primary} />
+                }
+            >
+                {loading ? (
+                    <View style={styles.centerContainer}>
+                        <ActivityIndicator size="large" color={theme.primary} />
+                    </View>
+                ) : totalCount === 0 ? (
+                    <View style={styles.centerContainer}>
+                        <MaterialIcons name="event-busy" size={48} color={theme.subtext} />
+                        <Text style={[styles.emptyText, { color: theme.subtext }]}>Tidak ada jadwal</Text>
+                    </View>
+                ) : (
+                    <View style={styles.contentContainer}>
+                        {/* Count badge */}
+                        <View style={styles.sectionHeader}>
+                            <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                                {activeDay === 'Semua' ? 'Semua Hari' : activeDay}
+                            </Text>
+                            <View style={[styles.countBadge, { backgroundColor: theme.primary + '1A' }]}>
+                                <Text style={[styles.countBadgeText, { color: theme.primary }]}>
+                                    {totalCount} Pelajaran
+                                </Text>
+                            </View>
+                        </View>
+
+                        {grouped.map((group) => (
+                            <View key={group.hari} style={styles.dayGroup}>
+                                {activeDay === 'Semua' && (
+                                    <View style={styles.dayGroupHeader}>
+                                        <View style={[styles.dayGroupDot, { backgroundColor: theme.primary }]} />
+                                        <Text style={[styles.dayGroupTitle, { color: theme.text }]}>{group.hari}</Text>
+                                        <View style={[styles.dayGroupLine, { backgroundColor: theme.border }]} />
+                                    </View>
+                                )}
+
+                                {group.items.map((item, idx) => {
+                                    const colorIdx = idx % MAPEL_COLORS.length;
+                                    const accentColor = MAPEL_COLORS[colorIdx];
+                                    const iconName = MAPEL_ICONS[idx % MAPEL_ICONS.length];
+
+                                    return (
+                                        <View key={item.id_jadwal} style={[styles.scheduleCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                                            {/* Accent strip */}
+                                            <View style={[styles.cardAccent, { backgroundColor: accentColor }]} />
+                                            <View style={styles.cardBody}>
+                                                <View style={styles.cardTop}>
+                                                    <View style={styles.cardInfo}>
+                                                        <Text style={[styles.timeText, { color: accentColor }]}>
+                                                            {formatTime(item.jam_mulai)} - {formatTime(item.jam_selesai)}
+                                                        </Text>
+                                                        <Text style={[styles.mapelText, { color: theme.text }]} numberOfLines={1}>
+                                                            {item.nama_mapel || '—'}
+                                                        </Text>
+                                                    </View>
+                                                    <View style={[styles.iconBox, { backgroundColor: accentColor + '1A' }]}>
+                                                        <MaterialIcons name={iconName} size={20} color={accentColor} />
+                                                    </View>
+                                                </View>
+
+                                                <View style={styles.cardDetails}>
+                                                    <View style={styles.detailRow}>
+                                                        <MaterialIcons name="person" size={15} color={theme.subtext} />
+                                                        <Text style={[styles.detailText, { color: theme.subtext }]} numberOfLines={1}>
+                                                            {item.nama_guru || '—'}
+                                                        </Text>
+                                                    </View>
+                                                    <View style={styles.detailRow}>
+                                                        <MaterialIcons name="school" size={15} color={theme.subtext} />
+                                                        <Text style={[styles.detailText, { color: theme.subtext }]} numberOfLines={1}>
+                                                            {item.jenjang && item.nama_kelas
+                                                                ? `${item.jenjang} - ${item.nama_kelas}`
+                                                                : item.nama_kelas || '—'}
+                                                        </Text>
+                                                    </View>
+                                                </View>
+                                            </View>
+                                        </View>
+                                    );
+                                })}
+                            </View>
+                        ))}
+
+                        <View style={{ height: 100 }} />
+                    </View>
+                )}
             </ScrollView>
         </SafeAreaView>
     );
 }
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
     },
-    scrollView: {
-        flex: 1,
-    },
-    headerContainer: {
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 16,
+        paddingVertical: 12,
         borderBottomWidth: 1,
         zIndex: 10,
     },
-    headerTop: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    iconButton: {
-        width: 40,
-        height: 40,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 20,
-    },
     headerTitle: {
-        flex: 1,
-        textAlign: 'center',
         fontSize: 18,
         fontWeight: '700',
         letterSpacing: -0.5,
+        textAlign: 'center',
     },
-    calendarStrip: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-    },
-    dayItem: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
+    dayFilterContainer: {
         paddingVertical: 12,
-        borderBottomWidth: 2,
+        borderBottomWidth: 0,
     },
-    dayItemActive: {
-        borderBottomWidth: 2,
+    dayFilterContent: {
+        paddingHorizontal: 16,
+        gap: 8,
     },
-    dayNameText: {
-        fontSize: 10,
+    dayChip: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+    },
+    dayChipText: {
+        fontSize: 13,
         fontWeight: '600',
-        textTransform: 'uppercase',
-        letterSpacing: 0.5,
-        opacity: 0.7,
     },
-    dayNumberText: {
-        fontSize: 14,
-        fontWeight: '700',
-        marginTop: 2,
+    scrollView: {
+        flex: 1,
     },
     contentContainer: {
         padding: 16,
+    },
+    centerContainer: {
+        paddingVertical: 80,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+    },
+    emptyText: {
+        fontSize: 14,
+        fontWeight: '500',
     },
     sectionHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 20,
+        marginBottom: 16,
     },
     sectionTitle: {
         fontSize: 18,
@@ -274,7 +326,7 @@ const styles = StyleSheet.create({
         letterSpacing: -0.5,
     },
     countBadge: {
-        paddingHorizontal: 8,
+        paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: 9999,
     },
@@ -282,136 +334,87 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: '600',
     },
-    timelineContainer: {
-        position: 'relative',
-        paddingLeft: 28,
+    dayGroup: {
+        marginBottom: 8,
     },
-    timelineLine: {
-        position: 'absolute',
-        left: 7,
-        top: 8,
-        bottom: 8,
-        width: 2,
+    dayGroupHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 12,
+        gap: 8,
     },
-    timelineItem: {
-        marginBottom: 24,
-        position: 'relative',
+    dayGroupDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
     },
-    timelineDot: {
-        position: 'absolute',
-        left: -29,
-        top: 6,
-        width: 16,
-        height: 16,
-        borderRadius: 8,
-        borderWidth: 4,
-        zIndex: 10,
+    dayGroupTitle: {
+        fontSize: 15,
+        fontWeight: '700',
     },
-    timelineCard: {
+    dayGroupLine: {
+        flex: 1,
+        height: 1,
+    },
+    scheduleCard: {
+        flexDirection: 'row',
         borderRadius: 12,
         borderWidth: 1,
-        padding: 16,
+        overflow: 'hidden',
+        marginBottom: 12,
         elevation: 1,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
-        shadowRadius: 3,
+        shadowRadius: 2,
     },
-    cardHeader: {
+    cardAccent: {
+        width: 4,
+    },
+    cardBody: {
+        flex: 1,
+        padding: 14,
+        gap: 10,
+    },
+    cardTop: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'flex-start',
-        marginBottom: 12,
     },
-    timeAndTitle: {
+    cardInfo: {
         flex: 1,
         marginRight: 12,
+        gap: 2,
     },
     timeText: {
         fontSize: 12,
         fontWeight: '700',
-        textTransform: 'uppercase',
-        letterSpacing: 0.5,
-        marginBottom: 4,
+        letterSpacing: 0.3,
     },
-    classTitle: {
-        fontSize: 16,
+    mapelText: {
+        fontSize: 15,
         fontWeight: '700',
         lineHeight: 20,
     },
     iconBox: {
-        width: 40,
-        height: 40,
-        borderRadius: 8,
+        width: 38,
+        height: 38,
+        borderRadius: 10,
         alignItems: 'center',
         justifyContent: 'center',
     },
     cardDetails: {
         flexDirection: 'row',
-        alignItems: 'center',
         flexWrap: 'wrap',
-        gap: 16,
+        gap: 14,
     },
     detailRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
+        gap: 5,
     },
     detailText: {
-        fontSize: 14,
-        fontWeight: '500',
-    },
-    cardActions: {
-        flexDirection: 'row',
-        gap: 8,
-        marginTop: 16,
-        paddingTop: 12,
-        borderTopWidth: 0,
-    },
-    primaryAction: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: 36,
-        borderRadius: 8,
-    },
-    primaryActionText: {
-        color: '#ffffff',
-        fontSize: 14,
-        fontWeight: '600',
-    },
-    secondaryAction: {
-        width: 44,
-        height: 36,
-        borderRadius: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    mapSection: {
-        marginTop: 8,
-        marginBottom: 16,
-    },
-    mapContainer: {
-        height: 96,
-        borderRadius: 12,
-        borderWidth: 1,
-        overflow: 'hidden',
-    },
-    mapImage: {
-        width: '100%',
-        height: '100%',
-        justifyContent: 'flex-end',
-    },
-    mapOverlay: {
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        paddingTop: 24,
-        paddingBottom: 12,
-        paddingHorizontal: 12,
-    },
-    mapText: {
-        color: '#ffffff',
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '500',
     },
 });

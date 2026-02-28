@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { useThemeContext } from '@/components/ThemeProvider';
@@ -25,7 +24,7 @@ function getProfileInfo(role: string, data: Record<string, any>, profile?: Recor
                 badgeValue: profile?.nisn ?? data.nisn ?? '—',
                 fotoSiswa: profile?.foto_siswa ?? data.foto_siswa ?? null,
                 items: [
-                    { icon: 'school' as const, label: 'Kelas', value: profile?.nama_kelas ?? '—' },
+                    { icon: 'school' as const, label: 'Kelas', value: profile?.jenjang && profile?.nama_kelas ? `${profile.jenjang} - ${profile.nama_kelas}` : profile?.nama_kelas ?? '—' },
                     { icon: 'person' as const, label: 'Jenis Kelamin', value: profile?.jenis_kelamin ?? data.jenis_kelamin ?? '—' },
                     { icon: 'location-on' as const, label: 'Alamat', value: profile?.alamat ?? data.alamat ?? '—' },
                     { icon: 'call' as const, label: 'No. HP Orang Tua', value: data.no_orangtua ?? '—' },
@@ -189,20 +188,8 @@ export default function ProfileScreen() {
                             </View>
                         </TouchableOpacity>
 
-                        <TouchableOpacity style={[styles.listItem, { borderBottomColor: theme.border }]}>
-                            <View style={styles.listIconContainerPlain}>
-                                <MaterialIcons name="notifications" size={20} color={theme.icon} />
-                            </View>
-                            <View style={styles.listContent}>
-                                <Text style={[styles.listValue, { color: theme.text }]}>Notifikasi</Text>
-                            </View>
-                            <MaterialIcons name="chevron-right" size={20} color={theme.icon} />
-                        </TouchableOpacity>
 
-                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]} onPress={async () => {
-                            await logout();
-                            router.replace('/');
-                        }}>
+                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]} onPress={() => logout()}>
                             <View style={styles.listIconContainerPlain}>
                                 <MaterialIcons name="logout" size={20} color="#ef4444" />
                             </View>
@@ -293,6 +280,7 @@ const styles = StyleSheet.create({
         fontSize: 20,
         fontWeight: '700',
         letterSpacing: -0.5,
+        textAlign: 'center',
     },
     profileMeta: {
         flexDirection: 'row',

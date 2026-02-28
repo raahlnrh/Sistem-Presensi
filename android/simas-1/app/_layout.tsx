@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  initialRouteName: 'login',
 };
 
 function RootLayoutNav() {
@@ -22,18 +22,14 @@ function RootLayoutNav() {
     if (authUser) {
       router.replace('/(tabs)');
     } else {
-      // Pastikan kembali ke halaman login saat logout
-      while (router.canGoBack()) {
-        router.back();
-      }
-      router.replace('/');
+      router.replace('/login');
     }
   }, [authUser, isLoading]);
 
   return (
     <NavThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>

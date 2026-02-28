@@ -7,7 +7,13 @@ import (
 
 func GetAllInformasi() ([]models.Informasi, error) {
 	var data []models.Informasi
-	err := config.DB.Find(&data).Error
+	err := config.DB.Order("created_at DESC").Find(&data).Error
+	return data, err
+}
+
+func GetInformasiByJenjang(jenjang string) ([]models.Informasi, error) {
+	var data []models.Informasi
+	err := config.DB.Where("target_jenjang = ?", jenjang).Order("created_at DESC").Find(&data).Error
 	return data, err
 }
 

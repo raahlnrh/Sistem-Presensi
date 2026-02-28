@@ -18,6 +18,28 @@ func GetJadwalPelajaran(c *gin.Context) {
 	c.JSON(http.StatusOK, data)
 }
 
+// GetJadwalEnriched mengembalikan jadwal pelajaran dengan data relasi lengkap.
+// Query params: id_kelas, id_guru, hari
+func GetJadwalEnriched(c *gin.Context) {
+	var idKelas, idGuru uint
+	if v := c.Query("id_kelas"); v != "" {
+		parsed, _ := strconv.Atoi(v)
+		idKelas = uint(parsed)
+	}
+	if v := c.Query("id_guru"); v != "" {
+		parsed, _ := strconv.Atoi(v)
+		idGuru = uint(parsed)
+	}
+	hari := c.Query("hari")
+
+	data, err := services.GetJadwalEnriched(idKelas, idGuru, hari)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
 func GetJadwalPelajaranByID(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
 	data, err := services.GetJadwalPelajaranByID(uint(id))

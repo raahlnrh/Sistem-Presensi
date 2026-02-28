@@ -1,13 +1,20 @@
-import { Tabs } from 'expo-router';
+import { Tabs, Redirect } from 'expo-router';
 import React from 'react';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAuth } from '@/context/AuthContext';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const { authUser, isLoading } = useAuth();
+
+  // Auth guard: jika belum login, redirect ke halaman login
+  if (!isLoading && !authUser) {
+    return <Redirect href="/login" />;
+  }
 
   return (
     <Tabs
@@ -31,14 +38,14 @@ export default function TabLayout() {
       <Tabs.Screen
         name="schedule"
         options={{
-          title: 'Schedule',
+          title: 'Jadwal',
           tabBarIcon: ({ color }) => <IconSymbol size={24} name="calendar" color={color} />,
         }}
       />
       <Tabs.Screen
         name="messages"
         options={{
-          title: 'Messages',
+          title: 'Informasi',
           tabBarIcon: ({ color }) => <IconSymbol size={24} name="message.fill" color={color} />,
         }}
       />
@@ -57,6 +64,12 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="presensi-detail"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="detail_informasi"
         options={{
           href: null,
         }}

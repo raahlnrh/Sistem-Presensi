@@ -73,6 +73,7 @@ func SetupRoutes(r *gin.Engine) {
 
 		// Jadwal Pelajaran
 		api.GET("/jadwal-pelajaran", controllers.GetJadwalPelajaran)
+		api.GET("/jadwal-pelajaran/enriched", controllers.GetJadwalEnriched)
 		api.GET("/jadwal-pelajaran/:id", controllers.GetJadwalPelajaranByID)
 		api.POST("/jadwal-pelajaran", controllers.CreateJadwalPelajaran)
 		api.PUT("/jadwal-pelajaran/:id", controllers.UpdateJadwalPelajaran)

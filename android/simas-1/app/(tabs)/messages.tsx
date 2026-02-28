@@ -1,15 +1,105 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar, ImageBackground } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar, ImageBackground, ActivityIndicator, RefreshControl } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
+import { router } from 'expo-router';
+import { API_BASE } from '@/constants/api';
+import { useAuth } from '@/context/AuthContext';
+
+interface Informasi {
+    id_informasi: number;
+    judul: string;
+    isi: string;
+    file: string;
+    target_jenjang: string;
+    id_guru: number;
+    created_at: string;
+    updated_at: string;
+}
+
+function isImageFile(filename: string): boolean {
+    const ext = filename.split('.').pop()?.toLowerCase() ?? '';
+    return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
+}
+
+function formatDate(dateStr: string): string {
+    try {
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+    } catch {
+        return dateStr;
+    }
+}
 
 export default function MessagesScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'light'];
-    const [activeTab, setActiveTab] = useState('All');
+    const { authUser } = useAuth();
+    const [activeTab, setActiveTab] = useState('Semua');
+    const [informasiList, setInformasiList] = useState<Informasi[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
-    const tabs = ['All', 'Academic', 'Events', 'Athletics'];
+    const role = authUser?.role ?? 'siswa';
+    const profileData = authUser?.profile ?? {};
+    // Untuk siswa: jenjang dari profil (e.g. "X", "XI", "XII")
+    // Untuk guru/admin: tampilkan semua, bisa filter via tab
+    const userJenjang: string | null = role === 'siswa' ? (profileData.jenjang ?? null) : null;
+
+    const tabs = role === 'siswa'
+        ? ['Semua', 'Kelas Saya']  // Siswa: lihat semua atau khusus kelasnya
+        : ['Semua', 'X', 'XI', 'XII'];  // Guru/Admin: bisa filter per jenjang
+
+    const fetchData = useCallback(async () => {
+        try {
+            let url = `${API_BASE}/api/informasi`;
+
+            // Tentukan jenjang filter berdasarkan role & tab aktif
+            let jenjangFilter: string | null = null;
+
+            if (role === 'siswa') {
+                // Tab "Kelas Saya" → filter sesuai jenjang siswa
+                if (activeTab === 'Kelas Saya' && userJenjang) {
+                    jenjangFilter = userJenjang;
+                }
+                // Tab "Semua" siswa tetap tampilkan sesuai jenjang siswa saja
+                else if (activeTab === 'Semua' && userJenjang) {
+                    jenjangFilter = userJenjang;
+                }
+            } else {
+                // Guru/Admin: Tab jenjang spesifik → filter
+                if (activeTab !== 'Semua') {
+                    jenjangFilter = activeTab;
+                }
+            }
+
+            if (jenjangFilter) {
+                url += `?jenjang=${encodeURIComponent(jenjangFilter)}`;
+            }
+
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Gagal memuat data');
+            const json: Informasi[] = await res.json();
+            setInformasiList(json);
+        } catch (err) {
+            console.warn('Fetch informasi error:', err);
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    }, [activeTab, role, userJenjang]);
+
+    useEffect(() => { fetchData(); }, [fetchData]);
+
+    const onRefresh = () => {
+        setRefreshing(true);
+        fetchData();
+    };
+
+    const navigateToDetail = (id: number) => {
+        router.push({ pathname: '/(tabs)/detail_informasi', params: { id: String(id) } });
+    };
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.card }]}>
@@ -37,104 +127,89 @@ export default function MessagesScreen() {
                 </ScrollView>
             </View>
 
-            <ScrollView style={[styles.scrollView, { backgroundColor: theme.background }]} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-
-                {/* Card 1 */}
-                <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <ImageBackground
-                        source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCHH2mlprS81_6iHDa7aaNGDEFk_3KaGxfqgAB57GptW2dkTz-Fued9euVtICpNtmyusV_cJDDHaZ0qnE2kg_hwa33ix_zh2Ff1nqLgzfAZjYrtkOk9S4ADoaDwRLGN0tE8qrXztXoYoh_hf4Yc_ZjQzYvtzmdx0NC-6dTGPTu72JbfHBw0rAb6LF9lMfWUhn-sls9qg5Aqj2UhhntUVj6YsN6e4xfIhv_UEYpedhvG_7ShiLK3pZ9CpMlWcWlKen-Hjmf-BAnRCZM' }}
-                        style={styles.cardImage}
-                    />
-                    <View style={styles.cardContent}>
-                        <View style={styles.cardMeta}>
-                            <Text style={[styles.cardDate, { color: theme.subtext }]}>OCT 24, 2023</Text>
-                            <View style={styles.badge}>
-                                <MaterialIcons name="image" size={14} color={theme.primary} />
-                                <Text style={[styles.badgeText, { color: theme.primary }]}>Image</Text>
-                            </View>
-                        </View>
-                        <Text style={[styles.cardTitle, { color: theme.text }]}>New Science Wing Grand Opening</Text>
-                        <Text style={[styles.cardDescription, { color: theme.subtext }]} numberOfLines={2}>
-                            Join us for the official ribbon-cutting ceremony of the new state-of-the-art laboratory facilities this Friday.
-                        </Text>
-                        <View style={styles.cardFooterRight}>
-                            <TouchableOpacity style={[styles.primaryButton, { backgroundColor: theme.primary }]}>
-                                <Text style={styles.primaryButtonText}>Read More</Text>
-                            </TouchableOpacity>
-                        </View>
+            <ScrollView
+                style={[styles.scrollView, { backgroundColor: theme.background }]}
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.primary]} tintColor={theme.primary} />
+                }
+            >
+                {loading ? (
+                    <View style={styles.loadingContainer}>
+                        <ActivityIndicator size="large" color={theme.primary} />
                     </View>
-                </View>
-
-                {/* Card 2 */}
-                <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <View style={styles.cardContent}>
-                        <View style={styles.cardMeta}>
-                            <Text style={[styles.cardDate, { color: theme.subtext }]}>OCT 22, 2023</Text>
-                            <View style={styles.badge}>
-                                <MaterialIcons name="picture-as-pdf" size={14} color="#ef4444" />
-                                <Text style={[styles.badgeText, { color: '#ef4444' }]}>PDF</Text>
-                            </View>
-                        </View>
-                        <Text style={[styles.cardTitle, { color: theme.text }]}>Annual Sports Day Schedule</Text>
-                        <Text style={[styles.cardDescription, { color: theme.subtext }]} numberOfLines={2}>
-                            The official schedule for next month's inter-school track and field meet is now available for download.
-                        </Text>
-                        <View style={[styles.cardFooterBetween, { borderTopColor: theme.border }]}>
-                            <Text style={[styles.filesizeText, { color: theme.subtext }]}>Filesize: 1.2 MB</Text>
-                            <TouchableOpacity style={[styles.secondaryButton, { backgroundColor: theme.primary + '1A' }]}>
-                                <Text style={[styles.secondaryButtonText, { color: theme.primary }]}>Download</Text>
-                            </TouchableOpacity>
-                        </View>
+                ) : informasiList.length === 0 ? (
+                    <View style={styles.emptyContainer}>
+                        <MaterialIcons name="inbox" size={48} color={theme.subtext} />
+                        <Text style={[styles.emptyText, { color: theme.subtext }]}>Belum ada informasi</Text>
                     </View>
-                </View>
+                ) : (
+                    informasiList.map((item) => {
+                        const hasImage = item.file && isImageFile(item.file);
+                        const hasPdf = item.file && item.file.toLowerCase().endsWith('.pdf');
+                        const hasFile = !!item.file;
 
-                {/* Card 3 */}
-                <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <ImageBackground
-                        source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC3iNWJf2FHjBg-rFFkCbwX64cYCObqOMUrvhV0Nxrv7d9phLkGMvU5Zn7KNfiu-BBfKyyEyIyCNQD5JbbxjRN3o2iZPrmsqW9expD0j-mK_gf2xB6lQEGfb6egYbs4_Xq-Yj7U6jN80h1ObgdtSyz0OF8woZ0FZ2kiZzL_SV7odFvOmbabPRGgTieJGvzmtPNVICngZp_xGEz8Avq6577Ly7N6Wh6KIKpddaQSBx5JWFScOypVS5XIj4eunY_CGFU9qUMtUi4V8NI' }}
-                        style={styles.cardImage}
-                    />
-                    <View style={styles.cardContent}>
-                        <View style={styles.cardMeta}>
-                            <Text style={[styles.cardDate, { color: theme.subtext }]}>OCT 20, 2023</Text>
-                            <View style={styles.badge}>
-                                <MaterialIcons name="image" size={14} color={theme.primary} />
-                                <Text style={[styles.badgeText, { color: theme.primary }]}>Image</Text>
-                            </View>
-                        </View>
-                        <Text style={[styles.cardTitle, { color: theme.text }]}>Scholarship Applications Now Open</Text>
-                        <Text style={[styles.cardDescription, { color: theme.subtext }]} numberOfLines={2}>
-                            Applications for the 2024 Academic Excellence Scholarship are now being accepted through the student portal.
-                        </Text>
-                        <View style={styles.cardFooterRight}>
-                            <TouchableOpacity style={[styles.primaryButton, { backgroundColor: theme.primary }]}>
-                                <Text style={styles.primaryButtonText}>Apply Now</Text>
+                        return (
+                            <TouchableOpacity
+                                key={item.id_informasi}
+                                style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
+                                activeOpacity={0.7}
+                                onPress={() => navigateToDetail(item.id_informasi)}
+                            >
+                                {hasImage && (
+                                    <ImageBackground
+                                        source={{ uri: `${API_BASE}/uploads/informasi/${item.file}` }}
+                                        style={styles.cardImage}
+                                    />
+                                )}
+                                <View style={styles.cardContent}>
+                                    <View style={styles.cardMeta}>
+                                        <Text style={[styles.cardDate, { color: theme.subtext }]}>
+                                            {formatDate(item.created_at)}
+                                        </Text>
+                                        <View style={styles.badge}>
+                                            {hasPdf ? (
+                                                <>
+                                                    <MaterialIcons name="picture-as-pdf" size={14} color="#ef4444" />
+                                                    <Text style={[styles.badgeText, { color: '#ef4444' }]}>PDF</Text>
+                                                </>
+                                            ) : hasImage ? (
+                                                <>
+                                                    <MaterialIcons name="image" size={14} color={theme.primary} />
+                                                    <Text style={[styles.badgeText, { color: theme.primary }]}>Image</Text>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <MaterialIcons name="attachment" size={14} color={theme.subtext} />
+                                                    <Text style={[styles.badgeText, { color: theme.subtext }]}>
+                                                        {hasFile ? 'File' : 'None'}
+                                                    </Text>
+                                                </>
+                                            )}
+                                        </View>
+                                    </View>
+                                    <Text style={[styles.cardTitle, { color: theme.text }]}>{item.judul}</Text>
+                                    {item.target_jenjang ? (
+                                        <View style={[styles.jenjangBadge, { backgroundColor: theme.primary + '1A' }]}>
+                                            <Text style={[styles.jenjangBadgeText, { color: theme.primary }]}>
+                                                Kelas {item.target_jenjang}
+                                            </Text>
+                                        </View>
+                                    ) : null}
+                                    <Text style={[styles.cardDescription, { color: theme.subtext }]} numberOfLines={2}>
+                                        {item.isi}
+                                    </Text>
+                                    <View style={styles.cardFooterRight}>
+                                        <View style={[styles.primaryButton, { backgroundColor: theme.primary }]}>
+                                            <Text style={styles.primaryButtonText}>Baca Selengkapnya</Text>
+                                        </View>
+                                    </View>
+                                </View>
                             </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Card 4 */}
-                <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                    <View style={styles.cardContent}>
-                        <View style={styles.cardMeta}>
-                            <Text style={[styles.cardDate, { color: theme.subtext }]}>OCT 18, 2023</Text>
-                            <View style={styles.badge}>
-                                <MaterialIcons name="attachment" size={14} color={theme.subtext} />
-                                <Text style={[styles.badgeText, { color: theme.subtext }]}>None</Text>
-                            </View>
-                        </View>
-                        <Text style={[styles.cardTitle, { color: theme.text }]}>Parent-Teacher Meeting Update</Text>
-                        <Text style={[styles.cardDescription, { color: theme.subtext }]} numberOfLines={2}>
-                            Please note that the upcoming parent-teacher meeting has been rescheduled to next Wednesday in the main auditorium.
-                        </Text>
-                        <View style={styles.cardFooterRight}>
-                            <TouchableOpacity style={[styles.secondaryButton, { backgroundColor: theme.primary + '1A' }]}>
-                                <Text style={[styles.secondaryButtonText, { color: theme.primary }]}>Details</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
+                        );
+                    })
+                )}
 
                 <View style={{ height: 80 }} />
             </ScrollView>
@@ -278,5 +353,33 @@ const styles = StyleSheet.create({
     },
     filesizeText: {
         fontSize: 12,
+    },
+    loadingContainer: {
+        paddingVertical: 60,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    emptyContainer: {
+        paddingVertical: 60,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+    },
+    emptyText: {
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    jenjangBadge: {
+        alignSelf: 'flex-start',
+        paddingHorizontal: 10,
+        paddingVertical: 3,
+        borderRadius: 9999,
+        marginBottom: 2,
+    },
+    jenjangBadgeText: {
+        fontSize: 11,
+        fontWeight: '700',
+        textTransform: 'uppercase',
+        letterSpacing: 0.5,
     },
 });
