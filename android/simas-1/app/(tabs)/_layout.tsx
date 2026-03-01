@@ -43,6 +43,13 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="presensi-aktif"
+        options={{
+          title: 'Presensi',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="qrcode.viewfinder" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="messages"
         options={{
           title: 'Informasi',
@@ -64,6 +71,12 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="presensi-detail"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="presensi"
         options={{
           href: null,
         }}

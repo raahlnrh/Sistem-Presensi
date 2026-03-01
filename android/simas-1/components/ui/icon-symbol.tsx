@@ -20,6 +20,7 @@ const MAPPING = {
   'chevron.right': 'chevron-right',
   'calendar': 'calendar-month',
   'graduationcap.fill': 'school',
+  'qrcode.viewfinder': 'qr-code-scanner',
   'message.fill': 'chat-bubble',
   'person.fill': 'person',
 } as IconMapping;

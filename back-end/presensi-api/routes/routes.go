@@ -83,6 +83,7 @@ func SetupRoutes(r *gin.Engine) {
 		api.POST("/presensi/buka", controllers.BukaPresensi)
 		api.POST("/presensi/cutoff", controllers.CutoffPresensi)
 		api.GET("/presensi/kelas/:id_kelas/jadwal/:id_jadwal", controllers.GetPresensiByKelasJadwal)
+		api.GET("/presensi/sesi-siswa/:id_siswa", controllers.GetPresensiSesiSiswa)
 		api.PUT("/presensi/siswa/:id_siswa/jadwal/:id_jadwal", controllers.AbsenSiswa)
 		api.GET("/presensi", controllers.GetPresensi)
 		api.GET("/presensi/:id", controllers.GetPresensiByID)

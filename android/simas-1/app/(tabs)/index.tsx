@@ -1,11 +1,37 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar, ActivityIndicator, RefreshControl } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
+import { API_BASE } from '@/constants/api';
 import { useAuth } from '@/context/AuthContext';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface PresensiSesi {
+  id_presensi: number;
+  id_jadwal: number;
+  id_kelas: number;
+  nama_mapel: string;
+  nama_guru: string;
+  nama_kelas: string;
+  jenjang: string;
+  jam_mulai: string;
+  jam_selesai: string;
+  jam_ke: number;
+  hari: string;
+  total_siswa: number;
+  sudah_hadir: number;
+  batas_waktu_absen: string | null;
+  status: string;
+  tanggal_absen: string | null;
+  waktu_absen: string | null;
+  is_aktif: boolean;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -28,8 +54,10 @@ function getUserSubtitle(authUser: any): string {
   const { role, data, profile } = authUser;
   if (role === 'siswa') {
     const kelas = profile?.nama_kelas ?? '';
+    const jenjang = profile?.jenjang ?? '';
+    const fullKelas = jenjang && kelas ? `${jenjang} ${kelas}` : kelas;
     const nisn = data?.nisn ?? '';
-    return kelas ? `Kelas ${kelas} • NISN: ${nisn}` : `NISN: ${nisn}`;
+    return fullKelas ? `Kelas ${fullKelas} • NISN: ${nisn}` : `NISN: ${nisn}`;
   }
   if (role === 'guru') {
     const mapel = profile?.mapel_diajar;
@@ -39,6 +67,38 @@ function getUserSubtitle(authUser: any): string {
   return 'Administrator';
 }
 
+function formatTime(t: string): string {
+  if (!t) return '--:--';
+  if (t.includes('T')) {
+    const d = new Date(t);
+    const h = d.getUTCHours().toString().padStart(2, '0');
+    const m = d.getUTCMinutes().toString().padStart(2, '0');
+    return `${h}:${m}`;
+  }
+  return t.substring(0, 5);
+}
+
+function formatKelas(jenjang: string, namaKelas: string): string {
+  if (jenjang && namaKelas) return `${jenjang} ${namaKelas}`;
+  return namaKelas || '-';
+}
+
+function getTodayLabel(): string {
+  const now = new Date();
+  const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+const TIME_COLORS = [
+  { bg: 'rgba(19, 127, 236, 0.1)', text: '#137fec' },
+  { bg: 'rgba(16, 185, 129, 0.1)', text: '#059669' },
+  { bg: 'rgba(245, 158, 11, 0.1)', text: '#d97706' },
+  { bg: 'rgba(139, 92, 246, 0.1)', text: '#7c3aed' },
+  { bg: 'rgba(239, 68, 68, 0.1)', text: '#dc2626' },
+  { bg: 'rgba(6, 182, 212, 0.1)', text: '#0891b2' },
+];
+
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme ?? 'light'];
@@ -46,6 +106,76 @@ export default function HomeScreen() {
 
   const displayName = getUserDisplayName(authUser);
   const subtitle = getUserSubtitle(authUser);
+  const idSiswa = authUser?.data?.id_siswa;
+
+  const [sesiList, setSesiList] = useState<PresensiSesi[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchPresensi = useCallback(async () => {
+    if (!idSiswa) {
+      setSesiList([]);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/api/presensi/sesi-siswa/${idSiswa}`);
+      if (!res.ok) throw new Error('Gagal memuat');
+      const data: PresensiSesi[] = await res.json();
+      setSesiList(data ?? []);
+    } catch (err) {
+      console.error('Error fetching presensi:', err);
+      setSesiList([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [idSiswa]);
+
+  useEffect(() => { fetchPresensi(); }, [fetchPresensi]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchPresensi();
+  }, [fetchPresensi]);
+
+  // Compute attendance stats (hanya dari sesi yang sudah tidak aktif / selesai)
+  const stats = useMemo(() => {
+    const totalAll = sesiList.length;
+    const selesai = sesiList.filter(s => !s.is_aktif);
+    const totalSelesai = selesai.length;
+    const hadir = selesai.filter(s => s.status === 'Hadir').length;
+    const aktif = sesiList.filter(s => s.is_aktif).length;
+    const rate = totalSelesai > 0 ? Math.round((hadir / totalSelesai) * 100) : 0;
+    return { totalAll, totalSelesai, hadir, aktif, rate };
+  }, [sesiList]);
+
+  // Active sessions first, then completed
+  const sortedSesi = useMemo(() => {
+    return [...sesiList].sort((a, b) => {
+      if (a.is_aktif && !b.is_aktif) return -1;
+      if (!a.is_aktif && b.is_aktif) return 1;
+      return (a.jam_ke || 0) - (b.jam_ke || 0);
+    });
+  }, [sesiList]);
+
+  const handlePressSesi = (sesi: PresensiSesi) => {
+    if (!sesi.is_aktif) return;
+    router.push({
+      pathname: '/(tabs)/presensi-detail',
+      params: {
+        id_jadwal: String(sesi.id_jadwal),
+        id_kelas: String(sesi.id_kelas),
+        id_presensi: String(sesi.id_presensi),
+        nama_mapel: sesi.nama_mapel,
+        nama_kelas: formatKelas(sesi.jenjang, sesi.nama_kelas),
+        nama_guru: sesi.nama_guru,
+        jam_mulai: sesi.jam_mulai,
+        jam_selesai: sesi.jam_selesai,
+      },
+    });
+  };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.card }]}>
@@ -63,7 +193,18 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={[styles.scrollView, { backgroundColor: theme.background }]} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={[styles.scrollView, { backgroundColor: theme.background }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[theme.primary]}
+            tintColor={theme.primary}
+          />
+        }
+      >
         {/* Welcome Hero */}
         <View style={styles.heroContainer}>
           <View style={[styles.heroCard, { backgroundColor: theme.primary }]}>
@@ -77,27 +218,44 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Progress Section */}
+        {/* Attendance Progress Section */}
         <View style={styles.sectionContainer}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Academic Progress</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Kehadiran Hari Ini</Text>
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <View style={styles.progressHeader}>
               <View>
-                <Text style={[styles.progressLabel, { color: theme.subtext }]}>ATTENDANCE RATE</Text>
-                <Text style={[styles.progressValue, { color: theme.text }]}>95%</Text>
+                <Text style={[styles.progressLabel, { color: theme.subtext }]}>TINGKAT KEHADIRAN</Text>
+                <Text style={[styles.progressValue, { color: theme.text }]}>
+                  {loading ? '...' : `${stats.rate}%`}
+                </Text>
               </View>
-              <View style={[styles.progressBadge, { borderColor: theme.primary, borderRightColor: theme.surface }]}>
-                <Text style={[styles.progressBadgeText, { color: theme.primary }]}>High</Text>
+              <View style={[styles.progressBadge, {
+                borderColor: stats.rate >= 80 ? '#16a34a' : stats.rate >= 50 ? '#f59e0b' : '#ef4444',
+                borderRightColor: theme.surface,
+              }]}>
+                <Text style={[styles.progressBadgeText, {
+                  color: stats.rate >= 80 ? '#16a34a' : stats.rate >= 50 ? '#f59e0b' : '#ef4444',
+                }]}>
+                  {stats.rate >= 80 ? 'Baik' : stats.rate >= 50 ? 'Cukup' : 'Kurang'}
+                </Text>
               </View>
             </View>
             <View style={[styles.progressBarContainer, { backgroundColor: theme.surface }]}>
-              <View style={[styles.progressBarFill, { backgroundColor: theme.primary, width: '95%' }]} />
+              <View style={[styles.progressBarFill, {
+                backgroundColor: stats.rate >= 80 ? '#16a34a' : stats.rate >= 50 ? '#f59e0b' : '#ef4444',
+                width: `${loading ? 0 : stats.rate}%`,
+              }]} />
             </View>
             <View style={styles.progressFooter}>
-              <Text style={[styles.progressFooterText, { color: theme.subtext }]}>38 of 40 sessions attended</Text>
-              <TouchableOpacity>
-                <Text style={[styles.progressAction, { color: theme.primary }]}>View Details</Text>
-              </TouchableOpacity>
+              <Text style={[styles.progressFooterText, { color: theme.subtext }]}>
+                {loading ? 'Memuat...' : `${stats.hadir} dari ${stats.totalSelesai} sesi selesai dihadiri`}
+              </Text>
+              <View style={[styles.activeBadge, { backgroundColor: theme.primary + '15' }]}>
+                <View style={[styles.activeDot, { backgroundColor: theme.primary }]} />
+                <Text style={[styles.activeBadgeText, { color: theme.primary }]}>
+                  {stats.aktif} aktif
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -105,88 +263,104 @@ export default function HomeScreen() {
         {/* Daily Schedule Section */}
         <View style={[styles.sectionContainer, styles.lastSection]}>
           <View style={styles.scheduleHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.text, marginBottom: 0 }]}>Daily Schedule</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text, marginBottom: 0 }]}>Jadwal Hari Ini</Text>
             <View style={[styles.dateBadge, { backgroundColor: theme.surface }]}>
-              <Text style={[styles.dateBadgeText, { color: theme.subtext }]}>Mon, Oct 24</Text>
+              <Text style={[styles.dateBadgeText, { color: theme.subtext }]}>{getTodayLabel()}</Text>
             </View>
           </View>
 
-          <View style={styles.scheduleList}>
-            {/* Class 1 */}
-            <TouchableOpacity
-              style={[styles.scheduleItem, { backgroundColor: theme.card, borderColor: theme.border }]}
-              onPress={() => router.push('/(tabs)/presensi-detail')}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.timeBlock, { backgroundColor: 'rgba(19, 127, 236, 0.1)' }]}>
-                <Text style={[styles.timeText, { color: theme.primary }]}>09:00</Text>
-                <Text style={[styles.ampmText, { color: theme.primary }]}>AM</Text>
-              </View>
-              <View style={styles.scheduleInfo}>
-                <Text style={[styles.subjectText, { color: theme.text }]}>Human Computer Interaction</Text>
-                <View style={styles.locationRow}>
-                  <MaterialIcons name="location-on" size={14} color={theme.icon} />
-                  <Text style={[styles.locationText, { color: theme.subtext }]}>Lab A - Room 302</Text>
-                </View>
-              </View>
-              <MaterialIcons name="chevron-right" size={24} color={theme.icon} />
-            </TouchableOpacity>
-
-            {/* Class 2 */}
-            <TouchableOpacity
-              style={[styles.scheduleItem, { backgroundColor: theme.card, borderColor: theme.border }]}
-              onPress={() => router.push('/(tabs)/presensi-detail')}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.timeBlock, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
-                <Text style={[styles.timeText, { color: '#059669' }]}>11:30</Text>
-                <Text style={[styles.ampmText, { color: '#059669' }]}>AM</Text>
-              </View>
-              <View style={styles.scheduleInfo}>
-                <Text style={[styles.subjectText, { color: theme.text }]}>Advanced Web Development</Text>
-                <View style={styles.locationRow}>
-                  <MaterialIcons name="location-on" size={14} color={theme.icon} />
-                  <Text style={[styles.locationText, { color: theme.subtext }]}>Hall B - Room 105</Text>
-                </View>
-              </View>
-              <MaterialIcons name="chevron-right" size={24} color={theme.icon} />
-            </TouchableOpacity>
-
-            {/* Class 3 */}
-            <TouchableOpacity
-              style={[styles.scheduleItem, { backgroundColor: theme.card, borderColor: theme.border }]}
-              onPress={() => router.push('/(tabs)/presensi-detail')}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.timeBlock, { backgroundColor: 'rgba(245, 158, 11, 0.1)' }]}>
-                <Text style={[styles.timeText, { color: '#d97706' }]}>02:00</Text>
-                <Text style={[styles.ampmText, { color: '#d97706' }]}>PM</Text>
-              </View>
-              <View style={styles.scheduleInfo}>
-                <Text style={[styles.subjectText, { color: theme.text }]}>Database Systems</Text>
-                <View style={styles.locationRow}>
-                  <MaterialIcons name="location-on" size={14} color={theme.icon} />
-                  <Text style={[styles.locationText, { color: theme.subtext }]}>Room 204</Text>
-                </View>
-              </View>
-              <MaterialIcons name="chevron-right" size={24} color={theme.icon} />
-            </TouchableOpacity>
-
-            {/* Class 4 (Cancelled) */}
-            <View style={[styles.scheduleItem, { backgroundColor: theme.card, borderColor: theme.border, opacity: 0.6 }]}>
-              <View style={[styles.timeBlock, { backgroundColor: theme.surface }]}>
-                <Text style={[styles.timeText, { color: theme.subtext }]}>04:30</Text>
-                <Text style={[styles.ampmText, { color: theme.subtext }]}>PM</Text>
-              </View>
-              <View style={styles.scheduleInfo}>
-                <Text style={[styles.subjectText, { color: theme.text, textDecorationLine: 'line-through' }]}>Public Speaking</Text>
-                <View style={styles.locationRow}>
-                  <MaterialIcons name="cancel" size={14} color="#ef4444" />
-                  <Text style={[styles.locationText, { color: '#ef4444', fontWeight: '500' }]}>Class Cancelled</Text>
-                </View>
-              </View>
+          {loading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.primary} />
+              <Text style={[styles.loadingText, { color: theme.subtext }]}>Memuat jadwal...</Text>
             </View>
-          </View>
+          ) : sortedSesi.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <MaterialIcons name="event-busy" size={48} color={theme.subtext + '66'} />
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>Tidak ada jadwal</Text>
+              <Text style={[styles.emptySubtitle, { color: theme.subtext }]}>
+                Belum ada sesi presensi yang dibuka untuk hari ini.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.scheduleList}>
+              {sortedSesi.map((sesi, index) => {
+                const color = TIME_COLORS[index % TIME_COLORS.length];
+                const isAktif = sesi.is_aktif;
+                const isDone = !isAktif && sesi.status !== 'Belum Absen';
+                const isMissed = !isAktif && (sesi.status === 'Belum Absen' || sesi.status === 'Alpa');
+                const fullKelas = formatKelas(sesi.jenjang, sesi.nama_kelas);
+
+                return (
+                  <TouchableOpacity
+                    key={sesi.id_presensi}
+                    style={[
+                      styles.scheduleItem,
+                      {
+                        backgroundColor: theme.card,
+                        borderColor: isAktif ? theme.primary + '44' : theme.border,
+                        opacity: isMissed ? 0.6 : 1,
+                      },
+                    ]}
+                    onPress={() => handlePressSesi(sesi)}
+                    activeOpacity={isAktif ? 0.7 : 1}
+                    disabled={!isAktif}
+                  >
+                    <View style={[styles.timeBlock, { backgroundColor: isAktif ? color.bg : theme.surface }]}>
+                      <Text style={[styles.timeText, { color: isAktif ? color.text : theme.subtext }]}>
+                        {formatTime(sesi.jam_mulai)}
+                      </Text>
+                      <Text style={[styles.jamKeText, { color: isAktif ? color.text : theme.subtext }]}>
+                        Jam {sesi.jam_ke || '-'}
+                      </Text>
+                    </View>
+                    <View style={styles.scheduleInfo}>
+                      <Text
+                        style={[
+                          styles.subjectText,
+                          {
+                            color: theme.text,
+                            textDecorationLine: isMissed ? 'line-through' : 'none',
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {sesi.nama_mapel}
+                      </Text>
+                      <View style={styles.locationRow}>
+                        <MaterialIcons name="school" size={13} color={theme.icon} />
+                        <Text style={[styles.locationText, { color: theme.subtext }]}>{fullKelas}</Text>
+                      </View>
+                      <View style={styles.locationRow}>
+                        <MaterialIcons name="people" size={13} color={theme.icon} />
+                        <Text style={[styles.locationText, { color: theme.subtext }]}>
+                          {sesi.sudah_hadir}/{sesi.total_siswa} hadir
+                        </Text>
+                        {isAktif && (
+                          <View style={[styles.statusChip, { backgroundColor: '#dcfce7' }]}>
+                            <Text style={[styles.statusChipText, { color: '#16a34a' }]}>Aktif</Text>
+                          </View>
+                        )}
+                        {isDone && (
+                          <View style={[styles.statusChip, { backgroundColor: '#dbeafe' }]}>
+                            <Text style={[styles.statusChipText, { color: '#2563eb' }]}>{sesi.status}</Text>
+                          </View>
+                        )}
+                        {isMissed && (
+                          <View style={[styles.statusChip, { backgroundColor: '#fef2f2' }]}>
+                            <Text style={[styles.statusChipText, { color: '#ef4444' }]}>
+                              {sesi.status === 'Alpa' ? 'Alpa' : 'Terlewat'}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                    {isAktif && <MaterialIcons name="chevron-right" size={24} color={theme.icon} />}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -355,8 +529,21 @@ const styles = StyleSheet.create({
   progressFooterText: {
     fontSize: 14,
   },
-  progressAction: {
-    fontSize: 14,
+  activeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  activeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  activeBadgeText: {
+    fontSize: 12,
     fontWeight: '600',
   },
   scheduleHeader: {
@@ -393,16 +580,18 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   timeText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
-  ampmText: {
+  jamKeText: {
     fontSize: 10,
     opacity: 0.7,
     marginTop: 2,
+    fontWeight: '500',
   },
   scheduleInfo: {
     flex: 1,
+    gap: 2,
   },
   subjectText: {
     fontSize: 14,
@@ -411,10 +600,45 @@ const styles = StyleSheet.create({
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 2,
     gap: 4,
   },
   locationText: {
     fontSize: 12,
+  },
+  statusChip: {
+    marginLeft: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  statusChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 48,
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 14,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    gap: 8,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 20,
+    paddingHorizontal: 16,
   },
 });

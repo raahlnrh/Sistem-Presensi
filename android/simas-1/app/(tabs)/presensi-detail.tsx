@@ -16,7 +16,9 @@ import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { API_BASE } from '@/constants/api';
+import { useAuth } from '@/context/AuthContext';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 
@@ -39,6 +41,22 @@ const STATUS_OPTIONS: StatusOption[] = [
 export default function PresensiDetailScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'light'];
+    const { authUser } = useAuth();
+    const params = useLocalSearchParams<{
+        id_jadwal: string;
+        id_kelas: string;
+        id_presensi: string;
+        nama_mapel: string;
+        nama_kelas: string;
+        nama_guru: string;
+        jam_mulai: string;
+        jam_selesai: string;
+    }>();
+
+    const idSiswa = authUser?.data?.id_siswa;
+    const idJadwal = params.id_jadwal ? Number(params.id_jadwal) : 0;
+    const namaMapel = params.nama_mapel ?? 'Mata Pelajaran';
+    const namaKelas = params.nama_kelas ?? '';
 
     const [attendanceStatus, setAttendanceStatus] = useState<AttendanceStatus>('hadir');
     const [selfieUri, setSelfieUri] = useState<string | null>(null);
@@ -50,6 +68,7 @@ export default function PresensiDetailScreen() {
     const [address, setAddress] = useState<string>('Mengambil lokasi...');
     const [loadingLocation, setLoadingLocation] = useState(true);
     const [mapUrl, setMapUrl] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
 
     const pulseAnim = useRef(new Animated.Value(1)).current;
 
@@ -176,8 +195,8 @@ export default function PresensiDetailScreen() {
                     <MaterialIcons name="arrow-back-ios-new" size={18} color={theme.text} />
                 </TouchableOpacity>
                 <View style={styles.headerCenter}>
-                    <Text style={[styles.headerTitle, { color: theme.text }]}>Presensi</Text>
-                    <Text style={[styles.headerSubtitle, { color: theme.subtext }]}>Absen Kamera</Text>
+                    <Text style={[styles.headerTitle, { color: theme.text }]}>{namaMapel}</Text>
+                    <Text style={[styles.headerSubtitle, { color: theme.subtext }]}>{namaKelas}</Text>
                 </View>
                 <View style={styles.headerRight} />
             </View>
@@ -473,11 +492,11 @@ export default function PresensiDetailScreen() {
                     style={[
                         styles.submitButton,
                         { backgroundColor: theme.primary },
-                        !selfieUri && { opacity: 0.5 },
+                        (!selfieUri || submitting) && { opacity: 0.5 },
                     ]}
                     activeOpacity={0.8}
-                    disabled={!selfieUri}
-                    onPress={() => {
+                    disabled={!selfieUri || submitting}
+                    onPress={async () => {
                         if (!selfieUri) {
                             Alert.alert('Perhatian', 'Silakan ambil foto selfie terlebih dahulu.');
                             return;
@@ -486,11 +505,65 @@ export default function PresensiDetailScreen() {
                             Alert.alert('Perhatian', 'Silakan lampirkan surat pendukung.');
                             return;
                         }
-                        Alert.alert('Berhasil', 'Presensi berhasil disubmit!');
+                        if (!idSiswa || !idJadwal) {
+                            Alert.alert('Error', 'Data sesi presensi tidak valid. Silakan kembali dan coba lagi.');
+                            return;
+                        }
+
+                        setSubmitting(true);
+                        try {
+                            // Map status label to backend value
+                            const statusMap: Record<AttendanceStatus, string> = {
+                                hadir: 'Hadir',
+                                sakit: 'Sakit',
+                                izin: 'Izin',
+                            };
+
+                            const body: Record<string, any> = {
+                                status: statusMap[attendanceStatus],
+                                foto_absen: selfieUri ?? '',
+                                keterangan_absen: attendanceStatus !== 'hadir'
+                                    ? `${statusMap[attendanceStatus]} - ${address}`
+                                    : address,
+                            };
+
+                            if (attendanceStatus !== 'hadir' && documentUri) {
+                                body.surat_izin = documentUri;
+                            }
+
+                            const url = `${API_BASE}/api/presensi/siswa/${idSiswa}/jadwal/${idJadwal}`;
+                            const res = await fetch(url, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(body),
+                            });
+
+                            const result = await res.json();
+
+                            if (!res.ok) {
+                                Alert.alert('Gagal', result.error || 'Terjadi kesalahan saat submit presensi.');
+                                return;
+                            }
+
+                            Alert.alert('Berhasil', 'Presensi berhasil disubmit!', [
+                                { text: 'OK', onPress: () => router.back() },
+                            ]);
+                        } catch (err) {
+                            console.error('Submit error:', err);
+                            Alert.alert('Error', 'Gagal terhubung ke server. Periksa koneksi internet Anda.');
+                        } finally {
+                            setSubmitting(false);
+                        }
                     }}
                 >
-                    <MaterialIcons name="send" size={20} color="#fff" />
-                    <Text style={styles.submitButtonText}>Submit Presensi</Text>
+                    {submitting ? (
+                        <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                        <MaterialIcons name="send" size={20} color="#fff" />
+                    )}
+                    <Text style={styles.submitButtonText}>
+                        {submitting ? 'Mengirim...' : 'Submit Presensi'}
+                    </Text>
                 </TouchableOpacity>
             </View>
         </SafeAreaView>

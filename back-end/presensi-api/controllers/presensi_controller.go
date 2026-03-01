@@ -142,6 +142,18 @@ func AbsenSiswa(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Presensi siswa berhasil dicatat"})
 }
 
+// GetPresensiSesiSiswa: Ambil semua sesi presensi hari ini untuk siswa (aktif + riwayat).
+// GET /api/presensi/sesi-siswa/:id_siswa
+func GetPresensiSesiSiswa(c *gin.Context) {
+	idSiswa, _ := strconv.Atoi(c.Param("id_siswa"))
+	data, err := services.GetPresensiSesiSiswa(uint(idSiswa))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
 // CutoffPresensi: Mengubah semua siswa "Belum Absen" menjadi "Alpa" untuk sesi kelas + jadwal hari ini.
 // POST /api/presensi/cutoff
 // Body: { "id_kelas": 1, "id_jadwal": 1 }
