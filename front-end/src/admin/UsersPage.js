@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmModal from './ConfirmModal';
+import { apiPost, apiPut, apiDelete } from './api';
 
 const API_BASE = 'http://localhost:8080/api';
 
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
-
 const emptyForm = { username:'', email:'', password:'', role_id:'' };
 
 export default function UsersPage() {
@@ -12,6 +13,7 @@ export default function UsersPage() {
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -19,24 +21,16 @@ export default function UsersPage() {
   const [editId, setEditId] = useState(null);
   const [search, setSearch] = useState('');
   const [errors, setErrors] = useState({});
+  const [confirmId, setConfirmId] = useState(null);
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true); setError('');
-    try {
-      const [uRes, rRes] = await Promise.all([fetch(`${API_BASE}/users`), fetch(`${API_BASE}/role`)]);
-      setUsers(Array.isArray(await uRes.json()) ? await (await fetch(`${API_BASE}/users`)).json() : []);
-      setRoles(Array.isArray(await rRes.json()) ? await (await fetch(`${API_BASE}/role`)).json() : []);
-    } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
-  }, []);
-
-  // Fetch users and roles separately to avoid issues
-  const fetchUsers = useCallback(async () => {
+  const fetchUsers = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/users`);
       const data = await res.json();
       setUsers(Array.isArray(data) ? data : []);
     } catch {}
+    finally { if (!silent) setLoading(false); }
   }, []);
 
   const fetchRoles = useCallback(async () => {
@@ -49,7 +43,7 @@ export default function UsersPage() {
 
   useEffect(() => {
     setLoading(true);
-    Promise.all([fetchUsers(), fetchRoles()]).finally(() => setLoading(false));
+    Promise.all([fetchUsers(true), fetchRoles()]).finally(() => setLoading(false));
   }, [fetchUsers, fetchRoles]);
 
   const showMsg = (msg) => { setSuccess(msg); setTimeout(() => setSuccess(''), 3000); };
@@ -71,23 +65,28 @@ export default function UsersPage() {
     try {
       const payload = { ...form, role_id: parseInt(form.role_id) };
       if (editId && !payload.password) delete payload.password;
-      const url = editId ? `${API_BASE}/users/${editId}` : `${API_BASE}/users`;
-      const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Gagal menyimpan'); }
-      showMsg(editId ? 'User diperbarui!' : 'User ditambahkan!');
+      if (editId) {
+        await apiPut(`/users/${editId}`, payload);
+        setUsers(prev => prev.map(u => u.id === editId ? { ...u, ...payload } : u));
+        showMsg('User diperbarui!');
+      } else {
+        await apiPost('/users', payload);
+        showMsg('User ditambahkan!');
+        fetchUsers(true);
+      }
       setForm(emptyForm); setEditId(null); setShowForm(false); setErrors({});
-      fetchUsers();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus user ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     try {
-      const res = await fetch(`${API_BASE}/users/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Gagal menghapus');
-      showMsg('User dihapus!'); fetchUsers();
+      await apiDelete(`/users/${confirmId}`);
+      setUsers(prev => prev.filter(u => u.id !== confirmId));
+      showMsg('User dihapus!');
     } catch (err) { setError(err.message); }
+    finally { setDeleting(false); setConfirmId(null); }
   };
 
   const getRoleName = (id) => roles.find(r => r.id_role === id)?.nama_role || `Role #${id}`;
@@ -99,6 +98,14 @@ export default function UsersPage() {
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="User yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
+
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
           <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Data Users</h1>
@@ -157,7 +164,6 @@ export default function UsersPage() {
         </div>
       )}
 
-      {/* Search */}
       <div style={{ marginBottom:16 }}>
         <div style={{ position:'relative', maxWidth:320 }}>
           <svg style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#94a3b8' }} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -199,7 +205,7 @@ export default function UsersPage() {
                     <div style={{ display:'flex', gap:6 }}>
                       <button onClick={() => { setForm({ username: u.username||'', email: u.email||'', password:'', role_id: u.role_id||'' }); setEditId(u.id); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
-                      <button onClick={() => handleDelete(u.id)}
+                      <button onClick={() => setConfirmId(u.id)}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
                     </div>
                   </td>

@@ -82,6 +82,7 @@ func SetupRoutes(r *gin.Engine) {
 		// Presensi — route spesifik harus didaftarkan SEBELUM route dengan :id
 		api.POST("/presensi/buka", controllers.BukaPresensi)
 		api.POST("/presensi/cutoff", controllers.CutoffPresensi)
+		api.DELETE("/presensi/sesi", controllers.DeleteSesiPresensi)
 		api.GET("/presensi/kelas/:id_kelas/jadwal/:id_jadwal", controllers.GetPresensiByKelasJadwal)
 		api.GET("/presensi/sesi-siswa/:id_siswa", controllers.GetPresensiSesiSiswa)
 		api.PUT("/presensi/siswa/:id_siswa/jadwal/:id_jadwal", controllers.AbsenSiswa)
@@ -98,5 +99,13 @@ func SetupRoutes(r *gin.Engine) {
 		api.POST("/informasi", controllers.CreateInformasi)
 		api.PUT("/informasi/:id", controllers.UpdateInformasi)
 		api.DELETE("/informasi/:id", controllers.DeleteInformasi)
+
+		// Lokasi
+		api.GET("/lokasi", controllers.GetLokasi)
+		api.GET("/lokasi/:id", controllers.GetLokasiByID)
+		api.POST("/lokasi", controllers.CreateLokasi)
+		api.PUT("/lokasi/:id", controllers.UpdateLokasi)
+		api.DELETE("/lokasi/:id", controllers.DeleteLokasi)
+		api.POST("/lokasi/validasi", controllers.ValidasiLokasiHandler)
 	}
 }

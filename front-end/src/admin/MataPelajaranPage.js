@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmModal from './ConfirmModal';
+import { apiGet, apiPost, apiPut, apiDelete } from './api';
 
-const API_BASE = 'http://localhost:8080/api';
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
 const emptyForm = { kode_mapel:'', nama_mapel:'', id_jenis:'' };
@@ -9,6 +10,7 @@ export default function MataPelajaranPage() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -16,15 +18,16 @@ export default function MataPelajaranPage() {
   const [editId, setEditId] = useState(null);
   const [search, setSearch] = useState('');
   const [errors, setErrors] = useState({});
+  const [confirmId, setConfirmId] = useState(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true); setError('');
+  const fetchData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError('');
     try {
-      const res = await fetch(`${API_BASE}/mata-pelajaran`);
-      const d = await res.json();
+      const d = await apiGet('/mata-pelajaran');
       setData(Array.isArray(d) ? d : []);
     } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    finally { if (!silent) setLoading(false); }
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
@@ -45,23 +48,28 @@ export default function MataPelajaranPage() {
     setSaving(true); setError('');
     try {
       const payload = { ...form, id_jenis: form.id_jenis ? parseInt(form.id_jenis) : 0 };
-      const url = editId ? `${API_BASE}/mata-pelajaran/${editId}` : `${API_BASE}/mata-pelajaran`;
-      const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Gagal menyimpan'); }
-      showMsg(editId ? 'Mata pelajaran diperbarui!' : 'Mata pelajaran ditambahkan!');
+      if (editId) {
+        await apiPut(`/mata-pelajaran/${editId}`, payload);
+        setData(prev => prev.map(m => m.id_mapel === editId ? { ...m, ...payload } : m));
+        showMsg('Mata pelajaran diperbarui!');
+      } else {
+        await apiPost('/mata-pelajaran', payload);
+        showMsg('Mata pelajaran ditambahkan!');
+        fetchData(true);
+      }
       setForm(emptyForm); setEditId(null); setShowForm(false); setErrors({});
-      fetchData();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus mata pelajaran ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     try {
-      const res = await fetch(`${API_BASE}/mata-pelajaran/${id}`, { method:'DELETE' });
-      if (!res.ok) throw new Error('Gagal menghapus');
-      showMsg('Mata pelajaran dihapus!'); fetchData();
+      await apiDelete(`/mata-pelajaran/${confirmId}`);
+      setData(prev => prev.filter(m => m.id_mapel !== confirmId));
+      showMsg('Mata pelajaran dihapus!');
     } catch (err) { setError(err.message); }
+    finally { setDeleting(false); setConfirmId(null); }
   };
 
   const filtered = data.filter(d => {
@@ -71,6 +79,14 @@ export default function MataPelajaranPage() {
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="Mata pelajaran yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
+
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
           <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Mata Pelajaran</h1>
@@ -152,7 +168,7 @@ export default function MataPelajaranPage() {
                     <div style={{ display:'flex', gap:6 }}>
                       <button onClick={() => { setForm({ kode_mapel:m.kode_mapel||'', nama_mapel:m.nama_mapel||'', id_jenis:m.id_jenis||'' }); setEditId(m.id_mapel); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
-                      <button onClick={() => handleDelete(m.id_mapel)}
+                      <button onClick={() => setConfirmId(m.id_mapel)}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
                     </div>
                   </td>

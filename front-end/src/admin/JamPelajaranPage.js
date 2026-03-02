@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmModal from './ConfirmModal';
+import { apiGet, apiPost, apiPut, apiDelete } from './api';
 
-const API_BASE = 'http://localhost:8080/api';
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
 const emptyForm = { jam_ke:'', jam_mulai:'', jam_selesai:'' };
@@ -9,21 +10,23 @@ export default function JamPelajaranPage() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editId, setEditId] = useState(null);
   const [errors, setErrors] = useState({});
+  const [confirmId, setConfirmId] = useState(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true); setError('');
+  const fetchData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError('');
     try {
-      const res = await fetch(`${API_BASE}/jam-pelajaran`);
-      const d = await res.json();
+      const d = await apiGet('/jam-pelajaran');
       setData(Array.isArray(d) ? d : []);
     } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    finally { if (!silent) setLoading(false); }
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
@@ -45,27 +48,40 @@ export default function JamPelajaranPage() {
     setSaving(true); setError('');
     try {
       const payload = { ...form, jam_ke: parseInt(form.jam_ke) };
-      const url = editId ? `${API_BASE}/jam-pelajaran/${editId}` : `${API_BASE}/jam-pelajaran`;
-      const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Gagal menyimpan'); }
-      showMsg(editId ? 'Jam pelajaran diperbarui!' : 'Jam pelajaran ditambahkan!');
+      if (editId) {
+        await apiPut(`/jam-pelajaran/${editId}`, payload);
+        setData(prev => prev.map(j => j.id_jam === editId ? { ...j, ...payload } : j));
+        showMsg('Jam pelajaran diperbarui!');
+      } else {
+        await apiPost('/jam-pelajaran', payload);
+        showMsg('Jam pelajaran ditambahkan!');
+        fetchData(true);
+      }
       setForm(emptyForm); setEditId(null); setShowForm(false); setErrors({});
-      fetchData();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus jam pelajaran ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     try {
-      const res = await fetch(`${API_BASE}/jam-pelajaran/${id}`, { method:'DELETE' });
-      if (!res.ok) throw new Error('Gagal menghapus');
-      showMsg('Jam pelajaran dihapus!'); fetchData();
+      await apiDelete(`/jam-pelajaran/${confirmId}`);
+      setData(prev => prev.filter(j => j.id_jam !== confirmId));
+      showMsg('Jam pelajaran dihapus!');
     } catch (err) { setError(err.message); }
+    finally { setDeleting(false); setConfirmId(null); }
   };
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="Jam pelajaran yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
+
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
           <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Jam Pelajaran</h1>
@@ -129,7 +145,6 @@ export default function JamPelajaranPage() {
               {data.length === 0 ? (
                 <tr><td colSpan={6} style={{ padding:'30px 16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>Belum ada jam pelajaran.</td></tr>
               ) : [...data].sort((a,b) => (a.jam_ke||0)-(b.jam_ke||0)).map((j, i) => {
-                // Hitung durasi
                 let durasi = '-';
                 if (j.jam_mulai && j.jam_selesai) {
                   const [h1, m1] = j.jam_mulai.split(':').map(Number);
@@ -143,9 +158,7 @@ export default function JamPelajaranPage() {
                     onMouseLeave={e => e.currentTarget.style.background='#fff'}>
                     <td style={{ padding:'12px 16px', fontSize:13, color:'#94a3b8' }}>{i+1}</td>
                     <td style={{ padding:'12px 16px' }}>
-                      <span style={{ width:32, height:32, borderRadius:'50%', background:'linear-gradient(135deg,#6366f1,#1d4ed8)', display:'inline-flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:700, fontSize:13 }}>
-                        {j.jam_ke}
-                      </span>
+                      <span style={{ width:32, height:32, borderRadius:'50%', background:'linear-gradient(135deg,#6366f1,#1d4ed8)', display:'inline-flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:700, fontSize:13 }}>{j.jam_ke}</span>
                     </td>
                     <td style={{ padding:'12px 16px', fontSize:14, fontWeight:600, color:'#1e293b', fontFamily:'monospace' }}>{j.jam_mulai}</td>
                     <td style={{ padding:'12px 16px', fontSize:14, fontWeight:600, color:'#1e293b', fontFamily:'monospace' }}>{j.jam_selesai}</td>
@@ -154,7 +167,7 @@ export default function JamPelajaranPage() {
                       <div style={{ display:'flex', gap:6 }}>
                         <button onClick={() => { setForm({ jam_ke:j.jam_ke||'', jam_mulai:j.jam_mulai||'', jam_selesai:j.jam_selesai||'' }); setEditId(j.id_jam); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
                           style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
-                        <button onClick={() => handleDelete(j.id_jam)}
+                        <button onClick={() => setConfirmId(j.id_jam)}
                           style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
                       </div>
                     </td>

@@ -51,12 +51,37 @@ export default function PresensiDetailScreen() {
         nama_guru: string;
         jam_mulai: string;
         jam_selesai: string;
+        id_keterangan_absen: string;
+        lokasi_nama: string;
+        lokasi_latitude: string;
+        lokasi_longitude: string;
+        lokasi_radius: string;
     }>();
 
     const idSiswa = authUser?.data?.id_siswa;
     const idJadwal = params.id_jadwal ? Number(params.id_jadwal) : 0;
     const namaMapel = params.nama_mapel ?? 'Mata Pelajaran';
     const namaKelas = params.nama_kelas ?? '';
+
+    // Lokasi sekolah (jika presensi tipe "di dalam")
+    const idKeteranganAbsen = params.id_keterangan_absen ? Number(params.id_keterangan_absen) : 0;
+    const lokasiNama = params.lokasi_nama ?? '';
+    const lokasiLat = params.lokasi_latitude ? Number(params.lokasi_latitude) : 0;
+    const lokasiLng = params.lokasi_longitude ? Number(params.lokasi_longitude) : 0;
+    const lokasiRadius = params.lokasi_radius ? Number(params.lokasi_radius) : 0;
+    const isLokasiTerikat = idKeteranganAbsen > 0 && lokasiLat !== 0 && lokasiLng !== 0;
+
+    // Haversine formula: hitung jarak (meter) antara 2 koordinat
+    const haversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+        const R = 6371000; // radius bumi (meter)
+        const dLat = ((lat2 - lat1) * Math.PI) / 180;
+        const dLon = ((lon2 - lon1) * Math.PI) / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    };
 
     const [attendanceStatus, setAttendanceStatus] = useState<AttendanceStatus>('hadir');
     const [selfieUri, setSelfieUri] = useState<string | null>(null);
@@ -69,6 +94,8 @@ export default function PresensiDetailScreen() {
     const [loadingLocation, setLoadingLocation] = useState(true);
     const [mapUrl, setMapUrl] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [distanceToSchool, setDistanceToSchool] = useState<number | null>(null);
+    const [isInsideRadius, setIsInsideRadius] = useState(false);
 
     const pulseAnim = useRef(new Animated.Value(1)).current;
 
@@ -115,13 +142,28 @@ export default function PresensiDetailScreen() {
                 });
                 setLocation(loc);
 
-                // Generate static map URL using OpenStreetMap tiles
                 const lat = loc.coords.latitude;
                 const lon = loc.coords.longitude;
-                const zoom = 16;
-                setMapUrl(
-                    `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=${zoom}&size=600x300&markers=${lat},${lon},red-pushpin`
-                );
+
+                // Jika presensi terikat lokasi sekolah: hitung jarak
+                if (isLokasiTerikat) {
+                    const dist = haversineDistance(lat, lon, lokasiLat, lokasiLng);
+                    setDistanceToSchool(dist);
+                    setIsInsideRadius(dist <= lokasiRadius);
+
+                    // Generate static map centered on school location with student & school markers
+                    const zoom = 17;
+                    setMapUrl(
+                        `https://staticmap.openstreetmap.de/staticmap.php?center=${lokasiLat},${lokasiLng}&zoom=${zoom}&size=600x300&markers=${lat},${lon},red-pushpin|${lokasiLat},${lokasiLng},blue-pushpin`
+                    );
+                } else {
+                    // Di luar (bebas): peta centered pada lokasi siswa
+                    setIsInsideRadius(true); // selalu valid
+                    const zoom = 16;
+                    setMapUrl(
+                        `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=${zoom}&size=600x300&markers=${lat},${lon},red-pushpin`
+                    );
+                }
 
                 // Reverse geocode
                 const [addr] = await Location.reverseGeocodeAsync({
@@ -137,6 +179,7 @@ export default function PresensiDetailScreen() {
             }
             setLoadingLocation(false);
         })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Take selfie using camera only (no gallery)
@@ -362,6 +405,51 @@ export default function PresensiDetailScreen() {
                                 </Text>
                             </View>
                         )}
+
+                        {/* Location Status Banner */}
+                        {isLokasiTerikat ? (
+                            <View style={[
+                                styles.lokasiStatusBanner,
+                                {
+                                    backgroundColor: isInsideRadius ? '#f0fdf4' : '#fef2f2',
+                                    borderTopColor: theme.border,
+                                },
+                            ]}>
+                                <View style={[
+                                    styles.lokasiStatusIcon,
+                                    { backgroundColor: isInsideRadius ? '#dcfce7' : '#fecaca' },
+                                ]}>
+                                    <MaterialIcons
+                                        name={isInsideRadius ? 'check-circle' : 'cancel'}
+                                        size={20}
+                                        color={isInsideRadius ? '#16a34a' : '#dc2626'}
+                                    />
+                                </View>
+                                <View style={styles.lokasiStatusTextWrap}>
+                                    <Text style={[styles.lokasiStatusTitle, { color: isInsideRadius ? '#16a34a' : '#dc2626' }]}>
+                                        {isInsideRadius ? 'Di Dalam Area Sekolah' : 'Di Luar Area Sekolah'}
+                                    </Text>
+                                    <Text style={[styles.lokasiStatusDetail, { color: isInsideRadius ? '#15803d' : '#b91c1c' }]}>
+                                        {lokasiNama} — Jarak: {distanceToSchool !== null ? `${Math.round(distanceToSchool)}m` : '...'} / Radius: {lokasiRadius}m
+                                    </Text>
+                                    {!isInsideRadius && (
+                                        <Text style={styles.lokasiWarningText}>
+                                            Anda harus berada di lingkungan sekolah untuk submit presensi
+                                        </Text>
+                                    )}
+                                </View>
+                            </View>
+                        ) : (
+                            <View style={[styles.lokasiStatusBanner, { backgroundColor: '#eff6ff', borderTopColor: theme.border }]}>
+                                <View style={[styles.lokasiStatusIcon, { backgroundColor: '#dbeafe' }]}>
+                                    <MaterialIcons name="public" size={20} color="#2563eb" />
+                                </View>
+                                <View style={styles.lokasiStatusTextWrap}>
+                                    <Text style={[styles.lokasiStatusTitle, { color: '#2563eb' }]}>Presensi Bebas Lokasi</Text>
+                                    <Text style={[styles.lokasiStatusDetail, { color: '#3b82f6' }]}>Anda dapat submit presensi dari mana saja</Text>
+                                </View>
+                            </View>
+                        )}
                     </View>
                 </View>
 
@@ -488,14 +576,22 @@ export default function PresensiDetailScreen() {
 
             {/* Footer Action */}
             <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
+                {isLokasiTerikat && !isInsideRadius && (
+                    <View style={styles.footerWarning}>
+                        <MaterialIcons name="warning" size={14} color="#dc2626" />
+                        <Text style={styles.footerWarningText}>
+                            Anda harus berada di lingkungan sekolah (jarak: {distanceToSchool !== null ? `${Math.round(distanceToSchool)}m` : '...'}  / radius: {lokasiRadius}m)
+                        </Text>
+                    </View>
+                )}
                 <TouchableOpacity
                     style={[
                         styles.submitButton,
-                        { backgroundColor: theme.primary },
-                        (!selfieUri || submitting) && { opacity: 0.5 },
+                        { backgroundColor: (isLokasiTerikat && !isInsideRadius) ? '#9ca3af' : theme.primary },
+                        (!selfieUri || submitting || (isLokasiTerikat && !isInsideRadius)) && { opacity: 0.5 },
                     ]}
                     activeOpacity={0.8}
-                    disabled={!selfieUri || submitting}
+                    disabled={!selfieUri || submitting || (isLokasiTerikat && !isInsideRadius)}
                     onPress={async () => {
                         if (!selfieUri) {
                             Alert.alert('Perhatian', 'Silakan ambil foto selfie terlebih dahulu.');
@@ -519,23 +615,45 @@ export default function PresensiDetailScreen() {
                                 izin: 'Izin',
                             };
 
-                            const body: Record<string, any> = {
-                                status: statusMap[attendanceStatus],
-                                foto_absen: selfieUri ?? '',
-                                keterangan_absen: attendanceStatus !== 'hadir'
+                            // Build FormData with actual file uploads
+                            const formData = new FormData();
+                            formData.append('status', statusMap[attendanceStatus]);
+                            formData.append('keterangan_absen',
+                                attendanceStatus !== 'hadir'
                                     ? `${statusMap[attendanceStatus]} - ${address}`
-                                    : address,
-                            };
+                                    : address
+                            );
 
+                            // Append selfie photo as file
+                            if (selfieUri) {
+                                const selfieExt = selfieUri.split('.').pop() || 'jpg';
+                                formData.append('foto_absen', {
+                                    uri: selfieUri,
+                                    name: `selfie_${idSiswa}_${Date.now()}.${selfieExt}`,
+                                    type: `image/${selfieExt === 'png' ? 'png' : 'jpeg'}`,
+                                } as any);
+                            }
+
+                            // Append document photo as file (for sakit/izin)
                             if (attendanceStatus !== 'hadir' && documentUri) {
-                                body.surat_izin = documentUri;
+                                const docExt = documentUri.split('.').pop() || 'jpg';
+                                formData.append('surat_izin', {
+                                    uri: documentUri,
+                                    name: `surat_${idSiswa}_${Date.now()}.${docExt}`,
+                                    type: `image/${docExt === 'png' ? 'png' : 'jpeg'}`,
+                                } as any);
+                            }
+
+                            // Append location coordinates
+                            if (location) {
+                                formData.append('latitude', String(location.coords.latitude));
+                                formData.append('longitude', String(location.coords.longitude));
                             }
 
                             const url = `${API_BASE}/api/presensi/siswa/${idSiswa}/jadwal/${idJadwal}`;
                             const res = await fetch(url, {
                                 method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(body),
+                                body: formData,
                             });
 
                             const result = await res.json();
@@ -913,6 +1031,55 @@ const styles = StyleSheet.create({
         fontSize: 11,
         fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
         letterSpacing: 0.5,
+    },
+    // Location status banner
+    lokasiStatusBanner: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        borderTopWidth: 1,
+        gap: 10,
+    },
+    lokasiStatusIcon: {
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 1,
+    },
+    lokasiStatusTextWrap: {
+        flex: 1,
+    },
+    lokasiStatusTitle: {
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    lokasiStatusDetail: {
+        fontSize: 11,
+        fontWeight: '500',
+        marginTop: 2,
+    },
+    lokasiWarningText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: '#dc2626',
+        marginTop: 4,
+    },
+    // Footer warning
+    footerWarning: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginBottom: 8,
+        paddingHorizontal: 4,
+    },
+    footerWarningText: {
+        fontSize: 11,
+        color: '#dc2626',
+        fontWeight: '600',
+        flex: 1,
     },
     // Status grid
     statusGrid: {

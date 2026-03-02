@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import * as XLSX from 'xlsx';
+import ConfirmModal from './ConfirmModal';
 
 const API_BASE = 'http://localhost:8080/api';
 const FOTO_BASE = 'http://localhost:8080/uploads/foto_siswa';
@@ -65,6 +66,8 @@ export default function StudentsPage() {
   const [errors, setErrors] = useState({});
   const [previewUrl, setPreviewUrl] = useState('');
   const importRef = useRef();
+  const [confirmId, setConfirmId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchSiswa = useCallback(async () => {
     setLoading(true);
@@ -204,16 +207,19 @@ export default function StudentsPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data siswa ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     setError('');
     try {
-      const res = await fetch(`${API_BASE}/siswa/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE}/siswa/${confirmId}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Gagal menghapus data');
       showSuccessMsg('Data siswa berhasil dihapus!');
-      fetchSiswa();
+      setStudents(prev => prev.filter(s => s.id_siswa !== confirmId));
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeleting(false);
+      setConfirmId(null);
     }
   };
 
@@ -323,6 +329,13 @@ export default function StudentsPage() {
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="Data siswa yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
         <div>
@@ -664,7 +677,7 @@ export default function StudentsPage() {
                         Edit
                       </button>
                       <button
-                        onClick={() => handleDelete(s.id_siswa)}
+                        onClick={() => setConfirmId(s.id_siswa)}
                         style={{ padding: '5px 10px', borderRadius: 7, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', fontSize: 11, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                         Hapus
                       </button>

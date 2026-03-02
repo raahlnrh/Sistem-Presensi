@@ -284,7 +284,6 @@ function DetailView({ record, onBack, onUpdateStatus, onCutoff, updating, cutoff
             {record.siswa.map((s, i) => {
               const fotoAbsenUrl = resolveFileUrl(s.foto_absen);
               const suratIzinUrl = resolveFileUrl(s.surat_izin);
-              const tampilkanMediaSiswa = s.status !== 'Hadir' && s.status !== 'Belum Absen';
 
               return (
                 <tr key={s.id_presensi} style={{ borderTop: '1px solid #f1f5f9' }}>
@@ -294,9 +293,9 @@ function DetailView({ record, onBack, onUpdateStatus, onCutoff, updating, cutoff
                   <td style={{ padding: '12px 16px' }}><StatusBadge value={s.status} /></td>
                   <td style={{ padding: '12px 16px', fontSize: 12, color: '#64748b' }}>{formatTime(s.waktu_absen)}</td>
 
-                  {/* Kolom Foto Absen */}
+                  {/* Kolom Foto Absen — tampilkan untuk semua status yang sudah absen */}
                   <td style={{ padding: '12px 16px' }}>
-                    {fotoAbsenUrl && tampilkanMediaSiswa ? (
+                    {fotoAbsenUrl && s.status !== 'Belum Absen' ? (
                       <button
                         onClick={() => setFotoUrl(fotoAbsenUrl)}
                         style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}
@@ -316,9 +315,9 @@ function DetailView({ record, onBack, onUpdateStatus, onCutoff, updating, cutoff
                     )}
                   </td>
 
-                  {/* Kolom Surat Izin */}
+                  {/* Kolom Surat Izin — hanya tampil untuk Sakit/Izin */}
                   <td style={{ padding: '12px 16px' }}>
-                    {suratIzinUrl && tampilkanMediaSiswa ? (
+                    {suratIzinUrl && s.status !== 'Hadir' && s.status !== 'Belum Absen' ? (
                       <a
                         href={suratIzinUrl}
                         target="_blank"
@@ -398,6 +397,7 @@ export default function AttendancePage() {
   const [jadwalList, setJadwalList]         = useState([]);
   const [mapelList, setMapelList]           = useState([]);
   const [jamList, setJamList]               = useState([]);
+  const [lokasiList, setLokasiList]         = useState([]);
   const [sessions, setSessions]             = useState([]);
   const [loadingKelas, setLoadingKelas]     = useState(true);
   const [loadingJadwal, setLoadingJadwal]   = useState(true);
@@ -413,6 +413,8 @@ export default function AttendancePage() {
     id_kelas: '',
     id_jadwal: '',
     batas_waktu_absen: '',
+    tipe_lokasi: 'di_luar', // 'di_dalam' or 'di_luar'
+    id_keterangan_absen: '',
   });
 
   // ── Helper untuk membangun sessions dari data presensi
@@ -464,17 +466,20 @@ export default function AttendancePage() {
       fetch(`${API}/mata-pelajaran`).then(r => r.json()).catch(() => []),
       fetch(`${API}/jam-pelajaran`).then(r => r.json()).catch(() => []),
       fetch(`${API}/presensi`).then(r => r.json()).catch(() => []),
-    ]).then(([kelas, jadwal, mapel, jam, presensiData]) => {
+      fetch(`${API}/lokasi`).then(r => r.json()).catch(() => []),
+    ]).then(([kelas, jadwal, mapel, jam, presensiData, lokasiData]) => {
       const kelasSafe  = Array.isArray(kelas)  ? kelas  : [];
       const jadwalSafe = Array.isArray(jadwal) ? jadwal : [];
       const mapelSafe  = Array.isArray(mapel)  ? mapel  : [];
       const jamSafe    = Array.isArray(jam)    ? jam    : [];
       const presensiSafe = Array.isArray(presensiData) ? presensiData : [];
+      const lokasiSafe   = Array.isArray(lokasiData) ? lokasiData : [];
 
       setKelasList(kelasSafe);
       setJadwalList(jadwalSafe);
       setMapelList(mapelSafe);
       setJamList(jamSafe);
+      setLokasiList(lokasiSafe);
       setLoadingKelas(false);
       setLoadingJadwal(false);
       setSessions(buildSessions(presensiSafe, jadwalSafe, kelasSafe, mapelSafe, jamSafe));
@@ -528,6 +533,10 @@ export default function AttendancePage() {
       if (form.batas_waktu_absen) {
         body.batas_waktu_absen = new Date(form.batas_waktu_absen).toISOString();
       }
+      // Jika tipe lokasi "di dalam sekolah", kirim id_keterangan_absen
+      if (form.tipe_lokasi === 'di_dalam' && form.id_keterangan_absen) {
+        body.id_keterangan_absen = parseInt(form.id_keterangan_absen);
+      }
       const res = await fetch(`${API}/presensi/buka`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -537,7 +546,7 @@ export default function AttendancePage() {
       if (!res.ok) throw new Error(json.error || 'Gagal membuka sesi presensi');
 
       setSuccess(`✅ ${json.message} — ${json.jumlah_siswa} siswa`);
-      setForm({ id_kelas: '', id_jadwal: '', batas_waktu_absen: '' });
+      setForm({ id_kelas: '', id_jadwal: '', batas_waktu_absen: '', tipe_lokasi: 'di_luar', id_keterangan_absen: '' });
       setTimeout(() => setSuccess(''), 4000);
       await reloadSessions();
     } catch (e) {
@@ -613,13 +622,34 @@ export default function AttendancePage() {
     }
   }, [detail]);
 
+  // ── Hapus Sesi Presensi
+  const handleDeleteSesi = useCallback(async (session) => {
+    if (!window.confirm(`Yakin ingin menghapus sesi presensi?\n\nKelas: ${session.namaKelas}\nJadwal: ${session.namaJadwal}\nTanggal: ${session.tanggal}\n\nSemua data presensi siswa pada sesi ini akan dihapus permanen.`)) return;
+    setError('');
+    setSuccess('');
+    try {
+      const res = await fetch(`${API}/presensi/sesi`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_kelas: session.id_kelas, id_jadwal: session.id_jadwal, tanggal: session.tanggal }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menghapus sesi presensi');
+      setSuccess(`✅ Sesi presensi berhasil dihapus (${json.jumlah_dihapus} record)`);
+      setTimeout(() => setSuccess(''), 4000);
+      await reloadSessions();
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [reloadSessions]);
+
   const inputS = {
     width: '100%', padding: '10px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0',
     outline: 'none', fontSize: 13, color: '#1e293b', background: '#fff',
     fontFamily: 'inherit', boxSizing: 'border-box',
   };
 
-  const canBuka = form.id_kelas && form.id_jadwal;
+  const canBuka = form.id_kelas && form.id_jadwal && (form.tipe_lokasi === 'di_luar' || (form.tipe_lokasi === 'di_dalam' && form.id_keterangan_absen));
   const filteredSessions = filterKelas
     ? sessions.filter(s => String(s.id_kelas) === String(filterKelas))
     : sessions;
@@ -719,6 +749,71 @@ export default function AttendancePage() {
               </div>
             </div>
 
+            {/* Tipe Lokasi Presensi */}
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                Lokasi Presensi <span style={{ color: '#dc2626' }}>*</span>
+              </label>
+              <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+                <label
+                  onClick={() => setForm(f => ({ ...f, tipe_lokasi: 'di_dalam', id_keterangan_absen: '' }))}
+                  style={{
+                    flex: 1, display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px',
+                    borderRadius: 12, cursor: 'pointer', transition: 'all 0.2s',
+                    border: form.tipe_lokasi === 'di_dalam' ? '2px solid #1d4ed8' : '1.5px solid #e2e8f0',
+                    background: form.tipe_lokasi === 'di_dalam' ? '#eff6ff' : '#fff',
+                  }}
+                >
+                  <span style={{ fontSize: 22 }}>🏫</span>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: form.tipe_lokasi === 'di_dalam' ? '#1d4ed8' : '#1e293b' }}>Di Dalam Sekolah</div>
+                    <div style={{ fontSize: 11, color: '#94a3b8' }}>Siswa harus dalam radius lokasi sekolah</div>
+                  </div>
+                </label>
+                <label
+                  onClick={() => setForm(f => ({ ...f, tipe_lokasi: 'di_luar', id_keterangan_absen: '' }))}
+                  style={{
+                    flex: 1, display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px',
+                    borderRadius: 12, cursor: 'pointer', transition: 'all 0.2s',
+                    border: form.tipe_lokasi === 'di_luar' ? '2px solid #16a34a' : '1.5px solid #e2e8f0',
+                    background: form.tipe_lokasi === 'di_luar' ? '#f0fdf4' : '#fff',
+                  }}
+                >
+                  <span style={{ fontSize: 22 }}>🌍</span>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: form.tipe_lokasi === 'di_luar' ? '#16a34a' : '#1e293b' }}>Di Luar (Bebas)</div>
+                    <div style={{ fontSize: 11, color: '#94a3b8' }}>Siswa bisa absen dari mana saja</div>
+                  </div>
+                </label>
+              </div>
+
+              {form.tipe_lokasi === 'di_dalam' && (
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                    Pilih Lokasi Sekolah <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <select
+                    name="id_keterangan_absen"
+                    value={form.id_keterangan_absen}
+                    onChange={handleInput}
+                    style={{ ...inputS, maxWidth: 400 }}
+                  >
+                    <option value="">-- Pilih Lokasi --</option>
+                    {lokasiList.map(lok => (
+                      <option key={lok.id_keterangan_absen} value={lok.id_keterangan_absen}>
+                        {lok.nama_keterangan} (radius: {lok.radius}m)
+                      </option>
+                    ))}
+                  </select>
+                  {lokasiList.length === 0 && (
+                    <div style={{ fontSize: 11, color: '#dc2626', marginTop: 4 }}>
+                      Belum ada lokasi yang ditambahkan. Silakan tambah di menu "Lokasi" terlebih dahulu.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Tombol Buka */}
             <button
               onClick={handleBuka}
@@ -788,13 +883,23 @@ export default function AttendancePage() {
                   Klik "Lihat Detail" untuk melihat status tiap siswa, foto absen, dan surat izin
                 </div>
               </div>
-              <button
-                onClick={() => handleLihatDetail(session)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#1d4ed8', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 12, cursor: 'pointer', boxShadow: '0 3px 10px rgba(29,78,216,0.2)', whiteSpace: 'nowrap' }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                Lihat Detail
-              </button>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button
+                  onClick={() => handleLihatDetail(session)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#1d4ed8', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 12, cursor: 'pointer', boxShadow: '0 3px 10px rgba(29,78,216,0.2)', whiteSpace: 'nowrap' }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  Lihat Detail
+                </button>
+                <button
+                  onClick={() => handleDeleteSesi(session)}
+                  title="Hapus sesi presensi ini"
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#dc2626,#ef4444)', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 12, cursor: 'pointer', boxShadow: '0 3px 10px rgba(220,38,38,0.2)', whiteSpace: 'nowrap' }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                  Hapus
+                </button>
+              </div>
             </div>
           ))}
         </div>

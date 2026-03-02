@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-
-const API_BASE = 'http://localhost:8080/api';
+import ConfirmModal from './ConfirmModal';
+import { apiGet, apiPost, apiPut, apiDelete } from './api';
 
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
@@ -9,22 +9,23 @@ export default function RolePage() {
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ nama_role: '' });
   const [editId, setEditId] = useState(null);
   const [errors, setErrors] = useState({});
+  const [confirmId, setConfirmId] = useState(null);
 
-  const fetchRoles = useCallback(async () => {
-    setLoading(true); setError('');
+  const fetchRoles = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError('');
     try {
-      const res = await fetch(`${API_BASE}/role`);
-      if (!res.ok) throw new Error('Gagal memuat data');
-      const data = await res.json();
+      const data = await apiGet('/role');
       setRoles(Array.isArray(data) ? data : []);
     } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    finally { if (!silent) setLoading(false); }
   }, []);
 
   useEffect(() => { fetchRoles(); }, [fetchRoles]);
@@ -36,27 +37,40 @@ export default function RolePage() {
     if (!form.nama_role.trim()) { setErrors({ nama_role: 'Nama role wajib diisi' }); return; }
     setSaving(true); setError('');
     try {
-      const url = editId ? `${API_BASE}/role/${editId}` : `${API_BASE}/role`;
-      const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Gagal menyimpan'); }
-      showMsg(editId ? 'Role diperbarui!' : 'Role ditambahkan!');
+      if (editId) {
+        await apiPut(`/role/${editId}`, form);
+        setRoles(prev => prev.map(r => r.id_role === editId ? { ...r, ...form } : r));
+        showMsg('Role diperbarui!');
+      } else {
+        await apiPost('/role', form);
+        showMsg('Role ditambahkan!');
+        fetchRoles(true);
+      }
       setForm({ nama_role: '' }); setEditId(null); setShowForm(false); setErrors({});
-      fetchRoles();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus role ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     try {
-      const res = await fetch(`${API_BASE}/role/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Gagal menghapus');
-      showMsg('Role dihapus!'); fetchRoles();
+      await apiDelete(`/role/${confirmId}`);
+      setRoles(prev => prev.filter(r => r.id_role !== confirmId));
+      showMsg('Role dihapus!');
     } catch (err) { setError(err.message); }
+    finally { setDeleting(false); setConfirmId(null); }
   };
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="Role yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
+
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
           <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Data Role</h1>
@@ -120,15 +134,13 @@ export default function RolePage() {
                   onMouseLeave={e => e.currentTarget.style.background='#fff'}>
                   <td style={{ padding:'12px 16px', fontSize:13, color:'#94a3b8' }}>{i+1}</td>
                   <td style={{ padding:'12px 16px', fontSize:12, color:'#64748b', fontFamily:'monospace' }}>{r.id_role}</td>
-                  <td style={{ padding:'12px 16px' }}>
-                    <span style={{ fontSize:13, fontWeight:600, color:'#1e293b' }}>{r.nama_role}</span>
-                  </td>
+                  <td style={{ padding:'12px 16px' }}><span style={{ fontSize:13, fontWeight:600, color:'#1e293b' }}>{r.nama_role}</span></td>
                   <td style={{ padding:'12px 16px', fontSize:12, color:'#94a3b8' }}>{r.created_at ? r.created_at.split('T')[0] : '-'}</td>
                   <td style={{ padding:'12px 16px' }}>
                     <div style={{ display:'flex', gap:6 }}>
                       <button onClick={() => { setForm({ nama_role: r.nama_role }); setEditId(r.id_role); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
-                      <button onClick={() => handleDelete(r.id_role)}
+                      <button onClick={() => setConfirmId(r.id_role)}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
                     </div>
                   </td>

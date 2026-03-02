@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmModal from './ConfirmModal';
+import { apiGet, apiPost, apiPut, apiDelete } from './api';
 
-const API_BASE = 'http://localhost:8080/api';
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
 const emptyForm = { nama_kelas:'', jenjang:'', wali_kelas:'', id_tahun_ajaran:'' };
@@ -11,6 +12,7 @@ export default function ClassesPage() {
   const [guru, setGuru] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -18,21 +20,22 @@ export default function ClassesPage() {
   const [editId, setEditId] = useState(null);
   const [search, setSearch] = useState('');
   const [errors, setErrors] = useState({});
+  const [confirmId, setConfirmId] = useState(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true); setError('');
+  const fetchData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError('');
     try {
-      const [kRes, taRes, gRes] = await Promise.all([
-        fetch(`${API_BASE}/kelas`),
-        fetch(`${API_BASE}/tahun-ajaran`),
-        fetch(`${API_BASE}/guru`),
+      const [kD, taD, gD] = await Promise.all([
+        apiGet('/kelas'),
+        apiGet('/tahun-ajaran'),
+        apiGet('/guru'),
       ]);
-      const [kD, taD, gD] = await Promise.all([kRes.json(), taRes.json(), gRes.json()]);
       setData(Array.isArray(kD) ? kD : []);
       setTahunAjaran(Array.isArray(taD) ? taD : []);
       setGuru(Array.isArray(gD) ? gD : []);
     } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    finally { if (!silent) setLoading(false); }
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
@@ -54,23 +57,28 @@ export default function ClassesPage() {
     setSaving(true); setError('');
     try {
       const payload = { ...form, id_tahun_ajaran: parseInt(form.id_tahun_ajaran), wali_kelas: form.wali_kelas ? parseInt(form.wali_kelas) : 0 };
-      const url = editId ? `${API_BASE}/kelas/${editId}` : `${API_BASE}/kelas`;
-      const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Gagal menyimpan'); }
-      showMsg(editId ? 'Kelas diperbarui!' : 'Kelas ditambahkan!');
+      if (editId) {
+        await apiPut(`/kelas/${editId}`, payload);
+        setData(prev => prev.map(k => k.id_kelas === editId ? { ...k, ...payload } : k));
+        showMsg('Kelas diperbarui!');
+      } else {
+        await apiPost('/kelas', payload);
+        showMsg('Kelas ditambahkan!');
+        fetchData(true);
+      }
       setForm(emptyForm); setEditId(null); setShowForm(false); setErrors({});
-      fetchData();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus kelas ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     try {
-      const res = await fetch(`${API_BASE}/kelas/${id}`, { method:'DELETE' });
-      if (!res.ok) throw new Error('Gagal menghapus');
-      showMsg('Kelas dihapus!'); fetchData();
+      await apiDelete(`/kelas/${confirmId}`);
+      setData(prev => prev.filter(k => k.id_kelas !== confirmId));
+      showMsg('Kelas dihapus!');
     } catch (err) { setError(err.message); }
+    finally { setDeleting(false); setConfirmId(null); }
   };
 
   const getTA = (id) => { const t = tahunAjaran.find(x => x.id_tahun_ajaran === id); return t ? `${t.tahun_mulai}/${t.tahun_selesai}` : '-'; };
@@ -83,6 +91,14 @@ export default function ClassesPage() {
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="Kelas yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
+
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
           <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Data Kelas</h1>
@@ -114,12 +130,7 @@ export default function ClassesPage() {
                 <label style={labelStyle}>Jenjang <span style={{ color:'#ef4444' }}>*</span></label>
                 <select style={{ ...inputStyle, cursor:'pointer', borderColor: errors.jenjang ? '#ef4444':'#e2e8f0' }} value={form.jenjang} onChange={e => setForm({...form, jenjang: e.target.value})}>
                   <option value="">-- Pilih Jenjang --</option>
-                  <option value="VII">VII (Kelas 7)</option>
-                  <option value="VIII">VIII (Kelas 8)</option>
-                  <option value="IX">IX (Kelas 9)</option>
-                  <option value="X">X (Kelas 10)</option>
-                  <option value="XI">XI (Kelas 11)</option>
-                  <option value="XII">XII (Kelas 12)</option>
+                  {['VII','VIII','IX','X','XI','XII'].map(j => <option key={j} value={j}>{j} (Kelas {j === 'VII' ? 7 : j === 'VIII' ? 8 : j === 'IX' ? 9 : j === 'X' ? 10 : j === 'XI' ? 11 : 12})</option>)}
                 </select>
                 {errors.jenjang && <span style={{ fontSize:11, color:'#ef4444' }}>{errors.jenjang}</span>}
               </div>
@@ -186,7 +197,7 @@ export default function ClassesPage() {
                     <div style={{ display:'flex', gap:6 }}>
                       <button onClick={() => { setForm({ nama_kelas:k.nama_kelas||'', jenjang:k.jenjang||'', wali_kelas:k.wali_kelas||'', id_tahun_ajaran:k.id_tahun_ajaran||'' }); setEditId(k.id_kelas); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
-                      <button onClick={() => handleDelete(k.id_kelas)}
+                      <button onClick={() => setConfirmId(k.id_kelas)}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
                     </div>
                   </td>

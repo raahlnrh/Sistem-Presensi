@@ -36,6 +36,9 @@ func ConnectDB() {
 	// Ubah tipe kolom jam_mulai dan jam_selesai jika masih timestamptz
 	fixJamPelajaranColumnTypes(database)
 
+	// Ubah tipe kolom latitude, longitude, radius di keterangan_absen_lokasi jika masih varchar
+	fixLokasiColumnTypes(database)
+
 	// Auto migrate semua tabel
 	migrateErr := database.AutoMigrate(
 		&models.Role{},
@@ -49,6 +52,7 @@ func ConnectDB() {
 		&models.Siswa{},
 		&models.Presensi{},
 		&models.Informasi{},
+		&models.KeteranganAbsenLokasi{},
 	)
 	if migrateErr != nil {
 		log.Printf("Warning: AutoMigrate issue (non-fatal): %v", migrateErr)
@@ -96,6 +100,42 @@ func fixJamPelajaranColumnTypes(db *gorm.DB) {
 		log.Printf("Warning: fixJamPelajaranColumnTypes: %v", err)
 	} else {
 		log.Println("jam_pelajaran column types verified/fixed")
+	}
+}
+
+// fixLokasiColumnTypes mengubah kolom latitude, longitude, radius
+// dari varchar ke double precision jika tipe saat ini tidak sesuai.
+func fixLokasiColumnTypes(db *gorm.DB) {
+	alterSQL := `
+		DO $$
+		BEGIN
+			IF EXISTS (
+				SELECT 1 FROM information_schema.columns
+				WHERE table_name = 'keterangan_absen_lokasi'
+				  AND column_name = 'latitude'
+				  AND data_type = 'character varying'
+			) THEN
+				ALTER TABLE keterangan_absen_lokasi
+					ALTER COLUMN latitude TYPE double precision USING latitude::double precision,
+					ALTER COLUMN longitude TYPE double precision USING longitude::double precision;
+			END IF;
+
+			IF EXISTS (
+				SELECT 1 FROM information_schema.columns
+				WHERE table_name = 'keterangan_absen_lokasi'
+				  AND column_name = 'radius'
+				  AND data_type = 'character varying'
+			) THEN
+				ALTER TABLE keterangan_absen_lokasi
+					ALTER COLUMN radius TYPE double precision USING radius::double precision;
+			END IF;
+		END
+		$$;
+	`
+	if err := db.Exec(alterSQL).Error; err != nil {
+		log.Printf("Warning: fixLokasiColumnTypes: %v", err)
+	} else {
+		log.Println("keterangan_absen_lokasi column types verified/fixed")
 	}
 }
 

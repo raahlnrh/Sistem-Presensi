@@ -42,6 +42,11 @@ interface PresensiSesi {
     tanggal_absen: string | null;
     waktu_absen: string | null;
     is_aktif: boolean;
+    id_keterangan_absen: number | null;
+    lokasi_nama: string;
+    lokasi_latitude: number;
+    lokasi_longitude: number;
+    lokasi_radius: number;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -73,6 +78,23 @@ function formatTime(t: string): string {
         return `${h}:${m}`;
     }
     return t.substring(0, 5);
+}
+
+function formatDate(dateStr: string | null): string {
+    if (!dateStr) return '-';
+    const d = new Date(dateStr);
+    const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function isToday(dateStr: string | null): boolean {
+    if (!dateStr) return false;
+    const d = new Date(dateStr);
+    const now = new Date();
+    return d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -128,6 +150,7 @@ export default function PresensiAktifScreen() {
     // Split sesi into aktif and riwayat
     const sesiAktif = useMemo(() => allSesi.filter(s => s.is_aktif), [allSesi]);
     const sesiRiwayat = useMemo(() => allSesi.filter(s => !s.is_aktif), [allSesi]);
+    const sesiSelesaiHariIni = useMemo(() => sesiRiwayat.filter(s => isToday(s.tanggal_absen)).length, [sesiRiwayat]);
     const currentList = activeTab === 'aktif' ? sesiAktif : sesiRiwayat;
 
     useEffect(() => {
@@ -155,6 +178,11 @@ export default function PresensiAktifScreen() {
                 nama_guru: sesi.nama_guru,
                 jam_mulai: sesi.jam_mulai,
                 jam_selesai: sesi.jam_selesai,
+                id_keterangan_absen: sesi.id_keterangan_absen ? String(sesi.id_keterangan_absen) : '0',
+                lokasi_nama: sesi.lokasi_nama || '',
+                lokasi_latitude: sesi.lokasi_latitude ? String(sesi.lokasi_latitude) : '0',
+                lokasi_longitude: sesi.lokasi_longitude ? String(sesi.lokasi_longitude) : '0',
+                lokasi_radius: sesi.lokasi_radius ? String(sesi.lokasi_radius) : '0',
             },
         });
     };
@@ -186,7 +214,7 @@ export default function PresensiAktifScreen() {
                     <Text style={styles.summaryCount}>{sesiAktif.length}</Text>
                     <View style={styles.summaryDelta}>
                         <MaterialIcons name="history" size={14} color="rgba(255,255,255,0.85)" />
-                        <Text style={styles.summaryDeltaText}>{sesiRiwayat.length} sesi selesai hari ini</Text>
+                        <Text style={styles.summaryDeltaText}>{sesiSelesaiHariIni} sesi selesai hari ini</Text>
                     </View>
                 </View>
                 <View style={styles.summaryIconContainer}>
@@ -220,7 +248,7 @@ export default function PresensiAktifScreen() {
     const renderSectionHeader = () => (
         <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                {activeTab === 'aktif' ? 'Sesi Sedang Berlangsung' : 'Riwayat Presensi Hari Ini'}
+                {activeTab === 'aktif' ? 'Sesi Sedang Berlangsung' : 'Riwayat Presensi'}
             </Text>
             {activeTab === 'aktif' && (
                 <View style={styles.liveBadge}>
@@ -283,6 +311,18 @@ export default function PresensiAktifScreen() {
                     <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={1}>
                         {sesi.nama_mapel} - {sesi.jenjang ? `${sesi.jenjang} ${sesi.nama_kelas}` : sesi.nama_kelas}
                     </Text>
+
+                    {/* Date (hanya tampil di riwayat) */}
+                    {isRiwayat && sesi.tanggal_absen && (
+                        <View style={styles.cardInfoRow}>
+                            <View style={styles.attendanceInfo}>
+                                <MaterialIcons name="calendar-today" size={16} color={theme.subtext} />
+                                <Text style={[styles.attendanceText, { color: theme.subtext }]}>
+                                    {formatDate(sesi.tanggal_absen)}
+                                </Text>
+                            </View>
+                        </View>
+                    )}
 
                     {/* Teacher */}
                     <View style={styles.cardInfoRow}>

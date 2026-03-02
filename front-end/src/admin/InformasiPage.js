@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmModal from './ConfirmModal';
+import { apiDelete } from './api';
 
 const API_BASE = 'http://localhost:8080/api';
 const UPLOAD_BASE = 'http://localhost:8080/uploads/informasi';
@@ -110,6 +112,7 @@ export default function InformasiPage() {
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -120,6 +123,7 @@ export default function InformasiPage() {
   const [filterJenjang, setFilterJenjang] = useState('Semua');
   const [previewUrl, setPreviewUrl] = useState('');
   const [previewExt, setPreviewExt] = useState('');
+  const [confirmId, setConfirmId] = useState(null);
 
   const fetchInformasi = useCallback(async () => {
     setLoading(true);
@@ -219,16 +223,18 @@ export default function InformasiPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus informasi ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     setError('');
     try {
-      const res = await fetch(`${API_BASE}/informasi/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Gagal menghapus data');
+      await apiDelete(`/informasi/${confirmId}`);
+      setList(prev => prev.filter(item => item.id_informasi !== confirmId));
       showSuccessMsg('Informasi berhasil dihapus!');
-      fetchInformasi();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeleting(false);
+      setConfirmId(null);
     }
   };
 
@@ -253,6 +259,13 @@ export default function InformasiPage() {
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="Informasi yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
         <div>
@@ -489,7 +502,7 @@ export default function InformasiPage() {
                         Edit
                       </button>
                       <button
-                        onClick={() => handleDelete(item.id_informasi)}
+                        onClick={() => setConfirmId(item.id_informasi)}
                         style={{ padding: '5px 10px', borderRadius: 7, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', fontSize: 11, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
                       >
                         Hapus

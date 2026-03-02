@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmModal from './ConfirmModal';
+import { apiGet, apiPost, apiPut, apiDelete } from './api';
 
-const API_BASE = 'http://localhost:8080/api';
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
 
@@ -16,6 +17,7 @@ export default function JadwalPelajaranPage() {
   const [tahunAjaran, setTahunAjaran] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -23,19 +25,20 @@ export default function JadwalPelajaranPage() {
   const [editId, setEditId] = useState(null);
   const [filterHari, setFilterHari] = useState('Semua');
   const [errors, setErrors] = useState({});
+  const [confirmId, setConfirmId] = useState(null);
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true); setError('');
+  const fetchAll = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError('');
     try {
-      const [jRes, kRes, mRes, gRes, jamRes, taRes] = await Promise.all([
-        fetch(`${API_BASE}/jadwal-pelajaran`),
-        fetch(`${API_BASE}/kelas`),
-        fetch(`${API_BASE}/mata-pelajaran`),
-        fetch(`${API_BASE}/guru`),
-        fetch(`${API_BASE}/jam-pelajaran`),
-        fetch(`${API_BASE}/tahun-ajaran`),
+      const [jD, kD, mD, gD, jamD, taD] = await Promise.all([
+        apiGet('/jadwal-pelajaran'),
+        apiGet('/kelas'),
+        apiGet('/mata-pelajaran'),
+        apiGet('/guru'),
+        apiGet('/jam-pelajaran'),
+        apiGet('/tahun-ajaran'),
       ]);
-      const [jD, kD, mD, gD, jamD, taD] = await Promise.all([jRes.json(), kRes.json(), mRes.json(), gRes.json(), jamRes.json(), taRes.json()]);
       setData(Array.isArray(jD) ? jD : []);
       setKelas(Array.isArray(kD) ? kD : []);
       setMapel(Array.isArray(mD) ? mD : []);
@@ -43,7 +46,7 @@ export default function JadwalPelajaranPage() {
       setJam(Array.isArray(jamD) ? jamD : []);
       setTahunAjaran(Array.isArray(taD) ? taD : []);
     } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    finally { if (!silent) setLoading(false); }
   }, []);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
@@ -74,23 +77,28 @@ export default function JadwalPelajaranPage() {
         id_tahun_ajaran: parseInt(form.id_tahun_ajaran),
         hari: form.hari,
       };
-      const url = editId ? `${API_BASE}/jadwal-pelajaran/${editId}` : `${API_BASE}/jadwal-pelajaran`;
-      const res = await fetch(url, { method: editId ? 'PUT' : 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Gagal menyimpan'); }
-      showMsg(editId ? 'Jadwal diperbarui!' : 'Jadwal ditambahkan!');
+      if (editId) {
+        await apiPut(`/jadwal-pelajaran/${editId}`, payload);
+        setData(prev => prev.map(j => j.id_jadwal === editId ? { ...j, ...payload } : j));
+        showMsg('Jadwal diperbarui!');
+      } else {
+        await apiPost('/jadwal-pelajaran', payload);
+        showMsg('Jadwal ditambahkan!');
+        fetchAll(true);
+      }
       setForm(emptyForm); setEditId(null); setShowForm(false); setErrors({});
-      fetchAll();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Hapus jadwal ini?')) return;
+  const handleDelete = async () => {
+    setDeleting(true);
     try {
-      const res = await fetch(`${API_BASE}/jadwal-pelajaran/${id}`, { method:'DELETE' });
-      if (!res.ok) throw new Error('Gagal menghapus');
-      showMsg('Jadwal dihapus!'); fetchAll();
+      await apiDelete(`/jadwal-pelajaran/${confirmId}`);
+      setData(prev => prev.filter(j => j.id_jadwal !== confirmId));
+      showMsg('Jadwal dihapus!');
     } catch (err) { setError(err.message); }
+    finally { setDeleting(false); setConfirmId(null); }
   };
 
   const getName = (arr, idField, id, nameField) => arr.find(x => x[idField] === id)?.[nameField] || '-';
@@ -103,6 +111,13 @@ export default function JadwalPelajaranPage() {
 
   return (
     <div>
+      <ConfirmModal
+        open={confirmId !== null}
+        message="Jadwal yang dihapus tidak dapat dikembalikan."
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmId(null)}
+        loading={deleting}
+      />
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
           <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Jadwal Pelajaran</h1>
@@ -228,7 +243,7 @@ export default function JadwalPelajaranPage() {
                     <div style={{ display:'flex', gap:6 }}>
                       <button onClick={() => { setForm({ id_kelas:j.id_kelas||'', id_mapel:j.id_mapel||'', id_guru:j.id_guru||'', id_jam:j.id_jam||'', id_tahun_ajaran:j.id_tahun_ajaran||'', hari:j.hari||'Senin' }); setEditId(j.id_jadwal); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
-                      <button onClick={() => handleDelete(j.id_jadwal)}
+                      <button onClick={() => setConfirmId(j.id_jadwal)}
                         style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
                     </div>
                   </td>
