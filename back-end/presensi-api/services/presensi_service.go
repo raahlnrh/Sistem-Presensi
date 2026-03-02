@@ -38,6 +38,11 @@ func UpdatePresensi(id uint, data models.Presensi) error {
 	return config.DB.Model(&models.Presensi{}).Where("id_presensi = ?", id).Updates(data).Error
 }
 
+// UpdatePresensiMap: update presensi menggunakan map agar zero-value (string kosong) juga ter-update.
+func UpdatePresensiMap(id uint, updates map[string]interface{}) error {
+	return config.DB.Model(&models.Presensi{}).Where("id_presensi = ?", id).Updates(updates).Error
+}
+
 func DeletePresensi(id uint) error {
 	return config.DB.Delete(&models.Presensi{}, id).Error
 }

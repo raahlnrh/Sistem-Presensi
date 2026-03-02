@@ -58,12 +58,38 @@ func CreatePresensi(c *gin.Context) {
 
 func UpdatePresensi(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
-	var presensi models.Presensi
-	if err := c.ShouldBindJSON(&presensi); err != nil {
+
+	// Parse sebagai map agar bisa membedakan field yang dikirim vs tidak dikirim
+	var rawJSON map[string]interface{}
+	if err := c.ShouldBindJSON(&rawJSON); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := services.UpdatePresensi(uint(id), presensi); err != nil {
+
+	// Bangun map update hanya dari field yang memang dikirim
+	updateMap := map[string]interface{}{}
+	if v, ok := rawJSON["status"]; ok {
+		updateMap["status"] = v
+	}
+	if v, ok := rawJSON["keterangan_absen"]; ok {
+		updateMap["keterangan_absen"] = v
+	}
+	if v, ok := rawJSON["alasan_penolakan"]; ok {
+		updateMap["alasan_penolakan"] = v
+	}
+	if v, ok := rawJSON["foto_absen"]; ok {
+		updateMap["foto_absen"] = v
+	}
+	if v, ok := rawJSON["surat_izin"]; ok {
+		updateMap["surat_izin"] = v
+	}
+
+	if len(updateMap) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tidak ada field yang di-update"})
+		return
+	}
+
+	if err := services.UpdatePresensiMap(uint(id), updateMap); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
