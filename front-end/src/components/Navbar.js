@@ -133,6 +133,18 @@ export default function Navbar({ onLoginClick }) {
             
           </div>
 
+          {/* Mobile Login Button (visible on mobile, hidden on desktop) */}
+          <button
+            className="lg:hidden flex items-center gap-1.5 px-3.5 py-2 text-white text-xs font-bold rounded-lg mr-2 flex-shrink-0"
+            onClick={onLoginClick}
+            style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)', boxShadow: '0 3px 10px rgba(29,78,216,0.35)' }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+            </svg>
+            Login
+          </button>
+
           {/* Hamburger / Close button */}
           <button
             className="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors duration-200"
@@ -188,11 +200,14 @@ export default function Navbar({ onLoginClick }) {
             </button>
           ))}
           <button
-            onClick={() => handleNav('#kontak')}
-            className="mt-2 px-4 py-3.5 text-white text-sm font-bold rounded-xl"
-            style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)' }}
+            onClick={() => { setMobileOpen(false); onLoginClick(); }}
+            className="mt-2 px-4 py-3.5 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2"
+            style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)', boxShadow: '0 4px 15px rgba(29,78,216,0.3)' }}
           >
-            Daftar Sekarang
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+            </svg>
+            Login ke Dashboard
           </button>
         </div>
       </div>

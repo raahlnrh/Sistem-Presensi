@@ -1,6 +1,4 @@
-import React, {
-  useState
-} from 'react';
+import React, { useState } from 'react';
 import AdminLayout from './AdminLayout';
 import DashboardPage from './DashboardPage';
 import StudentsPage from './StudentsPage';
@@ -18,79 +16,67 @@ import JadwalPelajaranPage from './JadwalPelajaranPage';
 import InformasiPage from './InformasiPage';
 import LokasiPage from './LokasiPage';
 
-export default function AdminApp({
-  onLogout
-}) {
+export default function AdminApp({ onLogout }) {
   const [page, setPage] = useState('dashboard');
   const navigate = (p) => setPage(p);
+
+  // Ambil data auth dari localStorage
+  const authRaw = localStorage.getItem('authData');
+  const authData = authRaw ? JSON.parse(authRaw) : null;
+  const role = authData?.role || 'admin';
+  const profile = authData?.profile || null;
+  const userData = authData?.data || {};
 
   const renderPage = () => {
     switch (page) {
       case 'dashboard':
-        return <DashboardPage onNavigate = {
-          navigate
-        }
-        />;
+        return <DashboardPage onNavigate={navigate} />;
       case 'students':
-        return <StudentsPage onNavigate = {
-          navigate
-        }
-        />;
+        return <StudentsPage onNavigate={navigate} />;
       case 'add-student':
-        return <AddStudentPage onNavigate = {
-          navigate
-        }
-        />;
+        return <AddStudentPage onNavigate={navigate} />;
       case 'teachers':
-        return <TeachersPage / > ;
+        return <TeachersPage />;
       case 'classes':
-        return <ClassesPage / > ;
+        return <ClassesPage />;
       case 'school':
-        return <SchoolProfilePage / > ;
+        return <SchoolProfilePage />;
       case 'presensi':
-        return <AttendancePage onNavigate = {
-          navigate
-        }
-        />;
+        return <AttendancePage onNavigate={navigate} role={role} profile={profile} />;
       case 'role':
-        return <RolePage / > ;
+        return <RolePage />;
       case 'users':
-        return <UsersPage / > ;
+        return <UsersPage />;
       case 'tahun-ajaran':
-        return <TahunAjaranPage / > ;
+        return <TahunAjaranPage />;
       case 'mata-pelajaran':
-        return <MataPelajaranPage / > ;
+        return <MataPelajaranPage />;
       case 'jam-pelajaran':
-        return <JamPelajaranPage / > ;
+        return <JamPelajaranPage />;
       case 'jadwal-pelajaran':
-        return <JadwalPelajaranPage / > ;
+        return <JadwalPelajaranPage />;
       case 'informasi':
-        return <InformasiPage / > ;
+        return <InformasiPage />;
       case 'lokasi':
-        return <LokasiPage / > ;
+        return <LokasiPage />;
       default:
-        return <DashboardPage onNavigate = {
-          navigate
-        }
-        />;
+        return <DashboardPage onNavigate={navigate} />;
     }
   };
 
   // Map nested pages ke sidebar key
-  const sidebarPage = (page === 'add-student') ? 'students' : page;
+  const sidebarPage = page === 'add-student' ? 'students' : page;
 
-  return ( <
-    AdminLayout page = {
-      sidebarPage
-    }
-    setPage = {
-      navigate
-    }
-    onLogout = {
-      onLogout
-    } > {
-      renderPage()
-    } <
-    /AdminLayout>
+  return (
+    <AdminLayout
+      page={sidebarPage}
+      setPage={navigate}
+      onLogout={onLogout}
+      role={role}
+      profile={profile}
+      userData={userData}
+    >
+      {renderPage()}
+    </AdminLayout>
   );
 }

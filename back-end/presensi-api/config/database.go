@@ -6,6 +6,7 @@ import (
 	"os"
 	"presensi-api/models"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -62,6 +63,9 @@ func ConnectDB() {
 
 	DB = database
 	log.Println("Database connected successfully")
+
+	// Seed akun admin default
+	seedAdminUser(database)
 }
 
 // fixJamPelajaranColumnTypes mengubah kolom jam_mulai dan jam_selesai
@@ -175,5 +179,42 @@ func dropOldConstraintsIfExists(db *gorm.DB) {
 		if execErr := db.Exec(rawSQL).Error; execErr != nil {
 			log.Printf("Info: skip constraint %s.%s: %v", c.Table, c.Constraint, execErr)
 		}
+	}
+}
+
+// seedAdminUser membuat role admin dan user admin default jika belum ada
+func seedAdminUser(db *gorm.DB) {
+	// 1. Pastikan role "admin" ada
+	var role models.Role
+	if err := db.Where("nama_role = ?", "admin").First(&role).Error; err != nil {
+		role = models.Role{NamaRole: "admin"}
+		if createErr := db.Create(&role).Error; createErr != nil {
+			log.Printf("Warning: gagal membuat role admin: %v", createErr)
+			return
+		}
+		log.Println("Role admin berhasil dibuat")
+	}
+
+	// 2. Pastikan user "admin" ada
+	var user models.User
+	if err := db.Where("username = ?", "admin").First(&user).Error; err != nil {
+		hashedPassword, hashErr := bcrypt.GenerateFromPassword([]byte("admin123*"), bcrypt.DefaultCost)
+		if hashErr != nil {
+			log.Printf("Warning: gagal hash password admin: %v", hashErr)
+			return
+		}
+		user = models.User{
+			Username: "admin",
+			Email:    "admin@admin.com",
+			Password: string(hashedPassword),
+			RoleID:   role.IDRole,
+		}
+		if createErr := db.Create(&user).Error; createErr != nil {
+			log.Printf("Warning: gagal membuat user admin: %v", createErr)
+			return
+		}
+		log.Println("User admin berhasil dibuat (username: admin, password: admin123*)")
+	} else {
+		log.Println("User admin sudah ada, skip seeding")
 	}
 }

@@ -1200,6 +1200,151 @@ function DetailView({ record, onBack, onUpdateStatus, onUpdateKeterangan, onCuto
   // Header kolom — tambahkan "KETERANGAN" setelah AKSI
   const tableHeaders = ['NO', 'NIS', 'NAMA SISWA', 'STATUS', 'WAKTU ABSEN', 'FOTO', 'SURAT IZIN', 'AKSI', 'KETERANGAN ALPA'];
 
+  // ── Print Detail Sesi ────────────────────────────────────────────────────────
+  const handlePrintDetail = () => {
+    const UPLOAD_BASE = 'http://localhost:8080';
+    const resolveUrl = (path) => {
+      if (!path) return null;
+      return path.startsWith('http') ? path : `${UPLOAD_BASE}/${path.replace(/^\//, '')}`;
+    };
+
+    const getStatusStyle = (st) => {
+      if (st === 'Hadir')       return 'color:#16a34a;font-weight:700';
+      if (st === 'Izin')        return 'color:#2563eb;font-weight:700';
+      if (st === 'Sakit')       return 'color:#d97706;font-weight:700';
+      if (st === 'Alpa')        return 'color:#dc2626;font-weight:700';
+      return 'color:#94a3b8;font-weight:600';
+    };
+
+    const tanggal = record.siswa[0]?.tanggal_absen
+      ? new Date(record.siswa[0].tanggal_absen).toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' })
+      : record.tanggal || '-';
+
+    const printDate = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+
+    const bodyRows = record.siswa.map((s, idx) => {
+      const fotoUrl = resolveUrl(s.foto_absen);
+      const fotoCell = fotoUrl && s.status !== 'Belum Absen'
+        ? `<img src="${fotoUrl}" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0" onerror="this.style.display='none'" />`
+        : `<span style="font-size:9px;color:#94a3b8">—</span>`;
+      const waktu = s.waktu_absen
+        ? new Date(s.waktu_absen).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' })
+        : '—';
+      return `<tr style="background:${idx % 2 === 0 ? '#fff' : '#f9fafb'}">
+        <td style="padding:7px 8px;font-size:10px;text-align:center;border:1px solid #eee;color:#94a3b8">${idx + 1}</td>
+        <td style="padding:7px 8px;font-size:10px;color:#64748b;font-family:monospace;border:1px solid #eee;white-space:nowrap">${s.nisn || '-'}</td>
+        <td style="padding:7px 10px;font-size:11px;font-weight:600;border:1px solid #eee">${s.nama_siswa}</td>
+        <td style="padding:7px 8px;text-align:center;border:1px solid #eee"><span style="${getStatusStyle(s.status)}">${s.status}</span></td>
+        <td style="padding:7px 8px;font-size:10px;text-align:center;color:#475569;border:1px solid #eee">${waktu}</td>
+        <td style="padding:6px 8px;text-align:center;border:1px solid #eee;vertical-align:middle">${fotoCell}</td>
+        <td style="padding:7px 8px;font-size:9px;color:#64748b;border:1px solid #eee">${s.keterangan_absen || '—'}</td>
+      </tr>`;
+    }).join('');
+
+    const totalHadir = record.siswa.filter(s => s.status === 'Hadir').length;
+    const totalIzin  = record.siswa.filter(s => s.status === 'Izin').length;
+    const totalSakit = record.siswa.filter(s => s.status === 'Sakit').length;
+    const totalAlpa  = record.siswa.filter(s => s.status === 'Alpa').length;
+    const totalBelum = record.siswa.filter(s => s.status === 'Belum Absen').length;
+    const pctHadir   = total > 0 ? Math.round((totalHadir / total) * 100) : 0;
+
+    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<title>Presensi ${record.namaKelas} - ${tanggal}</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Arial,sans-serif; padding:14px; font-size:11px; color:#1e293b; }
+  h2 { font-size:15px; font-weight:800; margin-bottom:2px; }
+  .info { font-size:11px; color:#475569; margin-bottom:14px; }
+  .meta { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .meta-item { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:9px 12px; }
+  .meta-item label { font-size:9px; font-weight:700; color:#94a3b8; text-transform:uppercase; display:block; margin-bottom:3px; }
+  .meta-item span { font-size:12px; font-weight:700; color:#0f172a; }
+  .stat-row { display:flex; gap:10px; margin-bottom:14px; }
+  .stat { flex:1; text-align:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 4px; }
+  .stat .val { font-size:18px; font-weight:800; }
+  .stat .lbl { font-size:9px; color:#64748b; margin-top:2px; }
+  table { width:100%; border-collapse:collapse; font-size:10px; }
+  thead { display:table-header-group; }
+  thead tr { background:#1e40af; color:#fff; }
+  thead th { padding:8px 7px; text-align:center; border:1px solid #1d4ed8; font-size:9px; }
+  thead th.left { text-align:left; }
+  tbody tr { page-break-inside:avoid; break-inside:avoid; }
+  tfoot { display:table-footer-group; }
+  tfoot tr { background:#f1f5f9; }
+  tfoot td { padding:7px 8px; font-size:10px; font-weight:700; border:1px solid #ddd; text-align:center; }
+  .sign { margin-top:32px; display:flex; justify-content:flex-end; page-break-inside:avoid; }
+  .sign-box { text-align:center; }
+  .sign-box .dots { margin-top:46px; font-weight:700; border-top:1px solid #333; padding-top:4px; font-size:11px; }
+  .sign-box .role { font-size:10px; color:#64748b; }
+  @media print {
+    body { padding:6px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    thead tr { background:#1e40af !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style></head><body>
+<h2>DAFTAR HADIR SISWA</h2>
+<div class="info">SMA Negeri 1 Payangan &nbsp;·&nbsp; Dicetak: ${printDate}</div>
+<div class="meta">
+  <div class="meta-item"><label>Kelas</label><span>${record.namaKelas}</span></div>
+  <div class="meta-item"><label>Jadwal / Mata Pelajaran</label><span>${record.namaJadwal || '-'}</span></div>
+  <div class="meta-item"><label>Tanggal</label><span>${tanggal}</span></div>
+</div>
+<div class="stat-row">
+  <div class="stat"><div class="val" style="color:#1e293b">${total}</div><div class="lbl">Total</div></div>
+  <div class="stat"><div class="val" style="color:#16a34a">${totalHadir}</div><div class="lbl">Hadir</div></div>
+  <div class="stat"><div class="val" style="color:#2563eb">${totalIzin}</div><div class="lbl">Izin</div></div>
+  <div class="stat"><div class="val" style="color:#d97706">${totalSakit}</div><div class="lbl">Sakit</div></div>
+  <div class="stat"><div class="val" style="color:#dc2626">${totalAlpa}</div><div class="lbl">Alpa</div></div>
+  <div class="stat"><div class="val" style="color:#94a3b8">${totalBelum}</div><div class="lbl">Belum Absen</div></div>
+  <div class="stat"><div class="val" style="color:#1d4ed8">${pctHadir}%</div><div class="lbl">Kehadiran</div></div>
+</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:26px">#</th>
+      <th class="left" style="width:88px">NIS/NISN</th>
+      <th class="left" style="min-width:130px">NAMA SISWA</th>
+      <th style="width:80px">STATUS</th>
+      <th style="width:60px">WAKTU</th>
+      <th style="width:64px">BUKTI KEHADIRAN</th>
+      <th class="left">KETERANGAN</th>
+    </tr>
+  </thead>
+  <tbody>${bodyRows}</tbody>
+  <tfoot>
+    <tr>
+      <td colspan="3" style="text-align:left;padding-left:8px">TOTAL</td>
+      <td>${total} siswa</td>
+      <td>—</td>
+      <td>—</td>
+      <td style="text-align:left;padding-left:6px;font-size:9px">
+        H:${totalHadir} &nbsp; I:${totalIzin} &nbsp; S:${totalSakit} &nbsp; A:${totalAlpa} &nbsp; -:${totalBelum}
+      </td>
+    </tr>
+  </tfoot>
+</table>
+<div class="sign">
+  <div class="sign-box">
+    <div>Gianyar, ${printDate}</div>
+    <div class="role">Wali Kelas / Guru Mata Pelajaran</div>
+    <div class="dots">(_______________________)</div>
+    <div class="role">NIP. _______________________</div>
+  </div>
+</div>
+</body></html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;right:-9999px;width:0;height:0;border:0';
+    document.body.appendChild(iframe);
+    iframe.contentDocument.open();
+    iframe.contentDocument.write(html);
+    iframe.contentDocument.close();
+    iframe.contentWindow.focus();
+    setTimeout(() => {
+      iframe.contentWindow.print();
+      setTimeout(() => document.body.removeChild(iframe), 1000);
+    }, 300);
+  };
+
   return (
     <div>
       {fotoUrl && <FotoModal url={fotoUrl} onClose={() => setFotoUrl(null)} />}
@@ -1247,6 +1392,27 @@ function DetailView({ record, onBack, onUpdateStatus, onUpdateKeterangan, onCuto
             🔴 {cutoffing ? 'Memproses...' : `Cut-Off (${belumAbsen} siswa)`}
           </button>
         )}
+
+        {/* Tombol Cetak Detail */}
+        <button
+          onClick={handlePrintDetail}
+          title="Cetak daftar hadir sesi ini"
+          style={{
+            display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px',
+            background: 'linear-gradient(135deg,#7c3aed,#a78bfa)',
+            color: '#fff', border: 'none', borderRadius: 10,
+            fontWeight: 700, fontSize: 12, cursor: 'pointer',
+            boxShadow: '0 3px 10px rgba(124,58,237,0.3)',
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
+          onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          Cetak
+        </button>
       </div>
 
       {/* Info Sesi */}
@@ -1448,9 +1614,343 @@ function DetailView({ record, onBack, onUpdateStatus, onUpdateKeterangan, onCuto
   );
 }
 
+// ─── Cetak Modal ──────────────────────────────────────────────────────────────
+// Modal untuk cetak presensi per kelas & mata pelajaran dengan rentang tanggal
+
+function CetakModal({ onClose, kelasList, mapelList, jadwalList, presensiAll, siswaAll }) {
+  const [filterKelas,  setFilterKelas]  = useState('');
+  const [filterMapel,  setFilterMapel]  = useState('');
+  const [tglMulai,     setTglMulai]     = useState('');
+  const [tglSelesai,   setTglSelesai]   = useState('');
+  const [loading,      setLoading]      = useState(false);
+
+  // Cari mapel yang tersedia untuk kelas yang dipilih
+  const mapelForKelas = filterKelas
+    ? mapelList.filter(m =>
+        jadwalList.some(j => String(j.id_kelas) === filterKelas && j.id_mapel === m.id_mapel)
+      )
+    : mapelList;
+
+  // Cari jadwal yang sesuai kelas & mapel
+  const jadwalMatch = jadwalList.filter(j => {
+    if (filterKelas && String(j.id_kelas) !== filterKelas) return false;
+    if (filterMapel && String(j.id_mapel) !== filterMapel) return false;
+    return true;
+  });
+  const jadwalIds = new Set(jadwalMatch.map(j => j.id_jadwal));
+
+  // Siswa di kelas terpilih
+  const siswaKelas = siswaAll
+    .filter(s => filterKelas ? String(s.id_kelas) === filterKelas : true)
+    .sort((a, b) => (a.nama_siswa || '').localeCompare(b.nama_siswa || ''));
+
+  // Filter presensi sesuai jadwal & rentang tanggal
+  const presensiFilter = presensiAll.filter(p => {
+    if (!jadwalIds.has(p.id_jadwal)) return false;
+    const tgl = p.tanggal_absen ? p.tanggal_absen.split('T')[0] : '';
+    if (tglMulai    && tgl < tglMulai)    return false;
+    if (tglSelesai  && tgl > tglSelesai)  return false;
+    return true;
+  });
+
+  // Kumpulkan semua tanggal unik yang ada presensinya (kolom tabel)
+  const tanggalSet = new Set(presensiFilter.map(p => p.tanggal_absen ? p.tanggal_absen.split('T')[0] : ''));
+  const tanggalList = [...tanggalSet].filter(Boolean).sort();
+
+  // Map lookup: siswa+jadwal+tanggal → status
+  const presensiMap = {};
+  for (const p of presensiFilter) {
+    const tgl = p.tanggal_absen ? p.tanggal_absen.split('T')[0] : '';
+    const key = `${p.id_siswa}-${tgl}`;
+    if (!presensiMap[key]) presensiMap[key] = p.status;
+  }
+
+  const kelasObj  = kelasList.find(k => String(k.id_kelas) === filterKelas);
+  const mapelObj  = mapelList.find(m => String(m.id_mapel) === filterMapel);
+  const kelasLabel = kelasObj ? (kelasObj.jenjang ? `${kelasObj.jenjang} ${kelasObj.nama_kelas}` : kelasObj.nama_kelas) : 'Semua Kelas';
+  const mapelLabel = mapelObj ? mapelObj.nama_mapel : 'Semua Mata Pelajaran';
+
+  // Hitung rekap per siswa
+  const getRekapSiswa = (idSiswa) => {
+    const records = presensiFilter.filter(p => p.id_siswa === idSiswa);
+    return {
+      hadir: records.filter(r => r.status === 'Hadir').length,
+      izin:  records.filter(r => r.status === 'Izin').length,
+      sakit: records.filter(r => r.status === 'Sakit').length,
+      alpa:  records.filter(r => r.status === 'Alpa').length,
+      total: records.length,
+    };
+  };
+
+  const statusCode = (st) => {
+    if (st === 'Hadir')       return { code: 'H', color: '#16a34a' };
+    if (st === 'Izin')        return { code: 'I', color: '#2563eb' };
+    if (st === 'Sakit')       return { code: 'S', color: '#d97706' };
+    if (st === 'Alpa')        return { code: 'A', color: '#dc2626' };
+    if (st === 'Belum Absen') return { code: '-', color: '#94a3b8' };
+    return { code: '?', color: '#94a3b8' };
+  };
+
+  const canPrint = filterKelas && filterMapel && tglMulai && tglSelesai;
+
+  const handlePrint = () => {
+    if (!canPrint) return;
+    setLoading(true);
+
+    const UPLOAD_BASE = 'http://localhost:8080';
+    const schoolName = 'SMA Negeri 1 Payangan';
+    const printDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    // Build foto lookup: "id_siswa-tanggal" → resolved absolute URL
+    const fotoMap = {};
+    for (const p of presensiFilter) {
+      if (!p.foto_absen) continue;
+      const tgl = p.tanggal_absen ? p.tanggal_absen.split('T')[0] : '';
+      const key = `${p.id_siswa}-${tgl}`;
+      if (!fotoMap[key]) {
+        const url = p.foto_absen.startsWith('http')
+          ? p.foto_absen
+          : `${UPLOAD_BASE}/${p.foto_absen.replace(/^\//, '')}`;
+        fotoMap[key] = url;
+      }
+    }
+
+    // Build HTML rows
+    const headerCols = tanggalList.map(tgl => {
+      const d = new Date(tgl + 'T00:00:00');
+      return `<th style="text-align:center;padding:4px 6px;font-size:9px;white-space:nowrap;border:1px solid #1d4ed8">${d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}</th>`;
+    }).join('');
+
+    const bodyRows = siswaKelas.map((s, idx) => {
+      const rek = getRekapSiswa(s.id_siswa);
+      const cells = tanggalList.map(tgl => {
+        const key = `${s.id_siswa}-${tgl}`;
+        const st  = presensiMap[key];
+        const { code, color } = statusCode(st);
+        return `<td style="text-align:center;padding:4px;font-size:10px;font-weight:700;color:${color};border:1px solid #eee">${code}</td>`;
+      }).join('');
+
+      // Kumpulkan semua foto siswa dalam periode ini (ambil dari semua tanggal)
+      const fotoUrls = tanggalList
+        .map(tgl => fotoMap[`${s.id_siswa}-${tgl}`])
+        .filter(Boolean);
+      const fotoCell = fotoUrls.length > 0
+        ? fotoUrls.map(url =>
+            `<img src="${url}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;margin:2px" onerror="this.style.display='none'" />`
+          ).join('')
+        : `<span style="font-size:9px;color:#94a3b8">—</span>`;
+
+      return `<tr style="background:${idx % 2 === 0 ? '#fff' : '#f9fafb'}">
+        <td style="padding:6px 8px;font-size:10px;text-align:center;border:1px solid #eee;color:#64748b">${idx + 1}</td>
+        <td style="padding:6px 8px;font-size:10px;color:#64748b;font-family:monospace;border:1px solid #eee;white-space:nowrap">${s.nisn || '-'}</td>
+        <td style="padding:6px 10px;font-size:11px;font-weight:600;border:1px solid #eee">${s.nama_siswa}</td>
+        ${cells}
+        <td style="text-align:center;padding:4px 6px;font-size:10px;font-weight:700;color:#16a34a;border:1px solid #ddd">${rek.hadir}</td>
+        <td style="text-align:center;padding:4px 6px;font-size:10px;font-weight:700;color:#2563eb;border:1px solid #ddd">${rek.izin}</td>
+        <td style="text-align:center;padding:4px 6px;font-size:10px;font-weight:700;color:#d97706;border:1px solid #ddd">${rek.sakit}</td>
+        <td style="text-align:center;padding:4px 6px;font-size:10px;font-weight:700;color:#dc2626;border:1px solid #ddd">${rek.alpa}</td>
+        <td style="text-align:center;padding:4px 6px;border:1px solid #ddd;vertical-align:middle">${fotoCell}</td>
+      </tr>`;
+    }).join('');
+
+    const totalHadir = presensiFilter.filter(p => p.status === 'Hadir').length;
+    const totalAlpa  = presensiFilter.filter(p => p.status === 'Alpa').length;
+    const totalIzin  = presensiFilter.filter(p => p.status === 'Izin').length;
+    const totalSakit = presensiFilter.filter(p => p.status === 'Sakit').length;
+
+    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<title>Cetak Presensi \u2013 ${kelasLabel} \u2013 ${mapelLabel}</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: Arial, sans-serif; padding: 12px; font-size:11px; color:#1e293b; }
+  h2 { font-size:14px; font-weight:800; margin-bottom:2px; }
+  .info { font-size:11px; color:#475569; margin-bottom:12px; }
+  .meta { display:flex; gap:24px; margin-bottom:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; }
+  .meta-item label { font-size:9px; font-weight:700; color:#94a3b8; text-transform:uppercase; display:block; margin-bottom:2px; }
+  .meta-item span  { font-size:12px; font-weight:700; color:#0f172a; }
+  table { width:100%; border-collapse:collapse; font-size:10px; table-layout:auto; }
+  thead { display:table-header-group; }
+  thead tr { background:#1e40af; color:#fff; }
+  thead th { padding:7px 6px; text-align:center; border:1px solid #1d4ed8; font-size:9px; }
+  thead th.left { text-align:left; }
+  tbody tr { page-break-inside:avoid; break-inside:avoid; }
+  tfoot { display:table-footer-group; }
+  tfoot tr { background:#f1f5f9; }
+  tfoot td { padding:6px 8px; font-size:10px; font-weight:700; border:1px solid #ddd; text-align:center; }
+  .legend { display:flex; gap:14px; margin-top:14px; font-size:9px; color:#475569; align-items:center; page-break-inside:avoid; }
+  .legend-item { display:flex; align-items:center; gap:4px; }
+  .sign { margin-top:32px; display:flex; justify-content:flex-end; page-break-inside:avoid; }
+  .sign-box { text-align:center; }
+  .sign-box .name { margin-top:48px; font-weight:700; border-top:1px solid #333; padding-top:4px; font-size:11px; }
+  .sign-box .role { font-size:10px; color:#64748b; }
+  @media print {
+    body { padding:4px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    thead tr { background:#1e40af !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    img { max-width:100%; }
+  }
+</style></head><body>
+<h2>DAFTAR HADIR SISWA</h2>
+<div class="info">${schoolName} &nbsp;·&nbsp; Dicetak: ${printDate}</div>
+<div class="meta">
+  <div class="meta-item"><label>Kelas</label><span>${kelasLabel}</span></div>
+  <div class="meta-item"><label>Mata Pelajaran</label><span>${mapelLabel}</span></div>
+  <div class="meta-item"><label>Periode</label><span>${tglMulai} s.d. ${tglSelesai}</span></div>
+  <div class="meta-item"><label>Jumlah Siswa</label><span>${siswaKelas.length} siswa</span></div>
+</div>
+<table>
+  <thead>
+    <tr>
+      <th class="left" style="width:28px">#</th>
+      <th class="left" style="width:90px">NISN</th>
+      <th class="left" style="min-width:140px">NAMA SISWA</th>
+      ${headerCols}
+      <th style="color:#86efac">H</th>
+      <th style="color:#93c5fd">I</th>
+      <th style="color:#fcd34d">S</th>
+      <th style="color:#fca5a5">A</th>
+      <th style="min-width:60px">BUKTI KEHADIRAN</th>
+    </tr>
+  </thead>
+  <tbody>${bodyRows}</tbody>
+  <tfoot>
+    <tr>
+      <td colspan="3" style="text-align:left;padding-left:8px;font-weight:700">TOTAL KEHADIRAN</td>
+      ${tanggalList.map(() => '<td>—</td>').join('')}
+      <td style="color:#16a34a">${totalHadir}</td>
+      <td style="color:#2563eb">${totalIzin}</td>
+      <td style="color:#d97706">${totalSakit}</td>
+      <td style="color:#dc2626">${totalAlpa}</td>
+      <td></td>
+    </tr>
+  </tfoot>
+</table>
+<div class="legend">
+  <strong>Keterangan:</strong>
+  <span class="legend-item"><span style="color:#16a34a;font-weight:700">H</span> = Hadir</span>
+  <span class="legend-item"><span style="color:#2563eb;font-weight:700">I</span> = Izin</span>
+  <span class="legend-item"><span style="color:#d97706;font-weight:700">S</span> = Sakit</span>
+  <span class="legend-item"><span style="color:#dc2626;font-weight:700">A</span> = Alpa</span>
+  <span class="legend-item"><span style="color:#94a3b8;font-weight:700">-</span> = Belum Absen</span>
+</div>
+<div class="sign">
+  <div class="sign-box">
+    <div>Gianyar, ${printDate}</div>
+    <div style="font-size:10px;color:#64748b">Wali Kelas / Guru Mapel</div>
+    <div class="name">(_______________________)</div>
+    <div class="role">NIP. _______________________</div>
+  </div>
+</div>
+</body></html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;right:-9999px;width:0;height:0;border:0';
+    document.body.appendChild(iframe);
+    iframe.contentDocument.open();
+    iframe.contentDocument.write(html);
+    iframe.contentDocument.close();
+    iframe.contentWindow.focus();
+    setTimeout(() => {
+      iframe.contentWindow.print();
+      setTimeout(() => document.body.removeChild(iframe), 1000);
+      setLoading(false);
+    }, 300);
+  };
+
+  const iS = { padding:'9px 12px', border:'1.5px solid #e2e8f0', borderRadius:9, fontSize:13, color:'#1e293b', background:'#f8fafc', outline:'none', width:'100%', fontFamily:'inherit', boxSizing:'border-box' };
+
+  const overlay = { position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', zIndex:2000, display:'flex', alignItems:'center', justifyContent:'center', padding:16 };
+  const modal   = { background:'#fff', borderRadius:20, padding:'28px 32px', width:'100%', maxWidth:560, boxShadow:'0 24px 64px rgba(0,0,0,0.18)', maxHeight:'90vh', overflowY:'auto' };
+
+  return (
+    <div style={overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div style={modal}>
+        {/* Header */}
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:22 }}>
+          <div>
+            <h2 style={{ margin:0, fontSize:18, fontWeight:800, color:'#1e293b' }}>🖨️ Cetak Presensi</h2>
+            <p style={{ margin:'4px 0 0', fontSize:12, color:'#64748b' }}>Buat laporan presensi untuk kelas dan mata pelajaran tertentu</p>
+          </div>
+          <button onClick={onClose} style={{ background:'none', border:'none', fontSize:22, cursor:'pointer', color:'#94a3b8' }}>×</button>
+        </div>
+
+        {/* Filter Grid */}
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'14px 16px', marginBottom:16 }}>
+          <div>
+            <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#475569', marginBottom:5, textTransform:'uppercase', letterSpacing:0.5 }}>Kelas <span style={{ color:'#ef4444' }}>*</span></label>
+            <select style={{ ...iS, cursor:'pointer' }} value={filterKelas} onChange={e => { setFilterKelas(e.target.value); setFilterMapel(''); }}>
+              <option value="">-- Pilih Kelas --</option>
+              {kelasList.map(k => (
+                <option key={k.id_kelas} value={k.id_kelas}>{k.jenjang ? `${k.jenjang} ${k.nama_kelas}` : k.nama_kelas}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#475569', marginBottom:5, textTransform:'uppercase', letterSpacing:0.5 }}>Mata Pelajaran <span style={{ color:'#ef4444' }}>*</span></label>
+            <select style={{ ...iS, cursor:'pointer' }} value={filterMapel} onChange={e => setFilterMapel(e.target.value)} disabled={!filterKelas}>
+              <option value="">-- Pilih Mapel --</option>
+              {mapelForKelas.map(m => (
+                <option key={m.id_mapel} value={m.id_mapel}>{m.nama_mapel}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#475569', marginBottom:5, textTransform:'uppercase', letterSpacing:0.5 }}>Tanggal Mulai <span style={{ color:'#ef4444' }}>*</span></label>
+            <input type="date" style={iS} value={tglMulai} onChange={e => setTglMulai(e.target.value)} />
+          </div>
+          <div>
+            <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#475569', marginBottom:5, textTransform:'uppercase', letterSpacing:0.5 }}>Tanggal Selesai <span style={{ color:'#ef4444' }}>*</span></label>
+            <input type="date" style={iS} value={tglSelesai} min={tglMulai} onChange={e => setTglSelesai(e.target.value)} />
+          </div>
+        </div>
+
+        {/* Preview Info */}
+        {canPrint && (
+          <div style={{ background: tanggalList.length > 0 ? '#f0fdf4' : '#fffbeb', border:`1px solid ${tanggalList.length > 0 ? '#bbf7d0' : '#fde68a'}`, borderRadius:12, padding:'12px 16px', marginBottom:16 }}>
+            <div style={{ fontSize:13, fontWeight:700, color: tanggalList.length > 0 ? '#15803d' : '#92400e', marginBottom:6 }}>
+              {tanggalList.length > 0 ? '📊 Preview Data' : '⚠️ Tidak ada data presensi'}
+            </div>
+            {tanggalList.length > 0 ? (
+              <div style={{ fontSize:12, color:'#1e293b', display:'flex', gap:16, flexWrap:'wrap' }}>
+                <span>👥 <b>{siswaKelas.length}</b> siswa</span>
+                <span>📅 <b>{tanggalList.length}</b> pertemuan</span>
+                <span>📋 <b>{presensiFilter.length}</b> record</span>
+                <span>✅ <b>{presensiFilter.filter(p => p.status === 'Hadir').length}</b> Hadir</span>
+                <span>⛔ <b>{presensiFilter.filter(p => p.status === 'Alpa').length}</b> Alpa</span>
+              </div>
+            ) : (
+              <div style={{ fontSize:12, color:'#92400e' }}>Belum ada data presensi untuk filter ini. Coba perluas rentang tanggal.</div>
+            )}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+          <button onClick={onClose} style={{ padding:'10px 20px', borderRadius:10, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>Batal</button>
+          <button
+            onClick={handlePrint}
+            disabled={!canPrint || loading || tanggalList.length === 0}
+            style={{
+              padding:'10px 24px', borderRadius:10, border:'none', fontWeight:700, fontSize:13,
+              display:'flex', alignItems:'center', gap:7,
+              background: canPrint && !loading && tanggalList.length > 0 ? 'linear-gradient(135deg,#1d4ed8,#0ea5e9)' : '#e2e8f0',
+              color: canPrint && !loading && tanggalList.length > 0 ? '#fff' : '#94a3b8',
+              cursor: canPrint && !loading && tanggalList.length > 0 ? 'pointer' : 'not-allowed',
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            {loading ? 'Menyiapkan...' : 'Cetak Sekarang'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Component ────────────────────────────────────────────────────────────
 
-export default function AttendancePage() {
+export default function AttendancePage({ role, profile }) {
   const [kelasList, setKelasList]           = useState([]);
   const [jadwalList, setJadwalList]         = useState([]);
   const [mapelList, setMapelList]           = useState([]);
@@ -1461,12 +1961,19 @@ export default function AttendancePage() {
   const [loadingJadwal, setLoadingJadwal]   = useState(true);
   const [submitting, setSubmitting]         = useState(false);
   const [updating, setUpdating]             = useState(null);
-  const [savingKet, setSavingKet]           = useState(null); // id_presensi yg sedang disimpan keterangannya
+  const [savingKet, setSavingKet]           = useState(null);
   const [cutoffing, setCutoffing]           = useState(false);
   const [detail, setDetail]                 = useState(null);
   const [error, setError]                   = useState('');
   const [success, setSuccess]               = useState('');
   const [filterKelas, setFilterKelas]       = useState('');
+  const [showCetak, setShowCetak]           = useState(false);
+  const [siswaAll, setSiswaAll]             = useState([]);
+  const [presensiAll, setPresensiAll]       = useState([]);
+
+  // id_guru dari profil login guru
+  const isGuru = role === 'guru';
+  const idGuru = profile?.id_guru;
 
   const [form, setForm] = useState({
     id_kelas: '',
@@ -1524,19 +2031,30 @@ export default function AttendancePage() {
       fetch(`${API}/jam-pelajaran`).then(r => r.json()).catch(() => []),
       fetch(`${API}/presensi`).then(r => r.json()).catch(() => []),
       fetch(`${API}/lokasi`).then(r => r.json()).catch(() => []),
-    ]).then(([kelas, jadwal, mapel, jam, presensiData, lokasiData]) => {
-      const kelasSafe  = Array.isArray(kelas)  ? kelas  : [];
-      const jadwalSafe = Array.isArray(jadwal) ? jadwal : [];
+      fetch(`${API}/siswa`).then(r => r.json()).catch(() => []),
+    ]).then(([kelas, jadwal, mapel, jam, presensiData, lokasiData, siswaData]) => {
+      let kelasSafe  = Array.isArray(kelas)  ? kelas  : [];
+      let jadwalSafe = Array.isArray(jadwal) ? jadwal : [];
       const mapelSafe  = Array.isArray(mapel)  ? mapel  : [];
       const jamSafe    = Array.isArray(jam)    ? jam    : [];
       const presensiSafe = Array.isArray(presensiData) ? presensiData : [];
       const lokasiSafe   = Array.isArray(lokasiData) ? lokasiData : [];
+      const siswaSafe    = Array.isArray(siswaData)   ? siswaData   : [];
+
+      // Jika guru, filter jadwal & kelas hanya yang diajar guru ini
+      if (isGuru && idGuru) {
+        jadwalSafe = jadwalSafe.filter(j => j.id_guru === idGuru);
+        const allowedKelasIds = new Set(jadwalSafe.map(j => j.id_kelas));
+        kelasSafe = kelasSafe.filter(k => allowedKelasIds.has(k.id_kelas));
+      }
 
       setKelasList(kelasSafe);
       setJadwalList(jadwalSafe);
       setMapelList(mapelSafe);
       setJamList(jamSafe);
       setLokasiList(lokasiSafe);
+      setSiswaAll(siswaSafe);
+      setPresensiAll(presensiSafe);
       setLoadingKelas(false);
       setLoadingJadwal(false);
       setSessions(buildSessions(presensiSafe, jadwalSafe, kelasSafe, mapelSafe, jamSafe));
@@ -1545,11 +2063,12 @@ export default function AttendancePage() {
       setLoadingKelas(false);
       setLoadingJadwal(false);
     });
-  }, [buildSessions]);
+  }, [buildSessions, isGuru, idGuru]);
 
   const reloadSessions = useCallback(async () => {
     const presensiData = await fetch(`${API}/presensi`).then(r => r.json()).catch(() => []);
     const presensiSafe = Array.isArray(presensiData) ? presensiData : [];
+    setPresensiAll(presensiSafe);
     setSessions(buildSessions(presensiSafe, jadwalList, kelasList, mapelList, jamList));
   }, [buildSessions, jadwalList, kelasList, mapelList, jamList]);
 
@@ -1750,9 +2269,35 @@ export default function AttendancePage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 800, color: '#1e293b' }}>Presensi Siswa</h1>
-        <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>Kelola absensi harian siswa per kelas dan jadwal pelajaran</p>
+      {showCetak && (
+        <CetakModal
+          onClose={() => setShowCetak(false)}
+          kelasList={kelasList}
+          mapelList={mapelList}
+          jadwalList={jadwalList}
+          presensiAll={presensiAll}
+          siswaAll={siswaAll}
+        />
+      )}
+
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:24, flexWrap:'wrap', gap:12 }}>
+        <div>
+          <h1 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 800, color: '#1e293b' }}>Presensi Siswa</h1>
+          <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>Kelola absensi harian siswa per kelas dan jadwal pelajaran</p>
+        </div>
+        <button
+          onClick={() => setShowCetak(true)}
+          style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 18px', borderRadius:11, border:'1px solid #ddd6fe',
+            background:'linear-gradient(135deg,#7c3aed,#a78bfa)', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer',
+            boxShadow:'0 4px 14px rgba(124,58,237,0.25)', transition:'all 0.2s' }}
+          onMouseEnter={e => e.currentTarget.style.opacity='0.9'}
+          onMouseLeave={e => e.currentTarget.style.opacity='1'}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          Cetak Presensi
+        </button>
       </div>
 
       {error && (

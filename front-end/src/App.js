@@ -21,6 +21,9 @@ import AdminApp from './admin/AdminApp';
 function App() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(() => {
+    // Jika ada authData, arahkan ke admin
+    const auth = localStorage.getItem('authData');
+    if (auth) return 'admin';
     return localStorage.getItem('currentPage') || 'home';
   });
 
@@ -72,14 +75,14 @@ function App() {
       } > < /div> <
       div className = "absolute inset-6 bg-white rounded-full flex items-center justify-center" >
       <
-      span className = "text-blue-700 font-extrabold text-xs" > SMAN < /span> <
-      /div> <
+      span className = "text-blue-700 font-extrabold text-xs" > SMAN < /span> < /
+      div > <
       /div> <
       div className = "text-center" >
       <
       h2 className = "text-white font-bold text-2xl tracking-widest" > SMAN 1 PAYANGAN < /h2> <
-      p className = "text-sky-200 text-sm mt-1 tracking-wider" > Jember· Jawa Timur < /p> <
-      /div> <
+      p className = "text-sky-200 text-sm mt-1 tracking-wider" > Jember· Jawa Timur < /p> < /
+      div > <
       div className = "flex gap-2 mt-2" > {
         [0, 1, 2, 3, 4].map(i => ( <
           div key = {
@@ -93,15 +96,30 @@ function App() {
           } > < /div>
         ))
       } <
-      /div> <
-      /div> <
+      /div> < /
+      div > <
       /div>
     );
   }
 
   if (page === 'admin') {
-    return <AdminApp onLogout = {
-      () => setPage('home')
+    const authData = localStorage.getItem('authData');
+    if (!authData) {
+      // Tidak ada sesi login, redirect ke login
+      return <LoginPage onBack = {
+        () => setPage('home')
+      }
+      onSuccess = {
+        () => setPage('admin')
+      }
+      />;
+    }
+    return <AdminApp onLogout={
+      () => {
+        localStorage.removeItem('authData');
+        localStorage.removeItem('currentPage');
+        setPage('login');
+      }
     }
     />;
   }
