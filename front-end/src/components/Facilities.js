@@ -1,14 +1,54 @@
 import React from 'react';
 
 const facilities = [
-  { icon: '🔬', title: 'Laboratorium MIPA', desc: 'Lab Fisika, Kimia, dan Biologi lengkap dengan peralatan modern.', tag: '3 Lab' },
-  { icon: '💻', title: 'Lab Komputer', desc: 'Ruang komputer dengan koneksi internet berkecepatan tinggi.', tag: '60 Unit' },
-  { icon: '📚', title: 'Perpustakaan Digital', desc: 'Koleksi buku cetak dan digital sebagai pusat belajar siswa.', tag: '5000+ Buku' },
-  { icon: '🏃', title: 'Lapangan Olahraga', desc: 'Lapangan basket, voli, dan futsal yang luas dan terawat.', tag: 'Multi Sport' },
-  { icon: '🎭', title: 'Aula Serbaguna', desc: 'Aula besar berkapasitas 800 orang untuk berbagai kegiatan.', tag: '800 Orang' },
-  { icon: '🕌', title: 'Tempat Ibadah', desc: 'Pura sekolah yang asri untuk kegiatan spiritual siswa.', tag: 'Lengkap' },
-  { icon: '🍽️', title: 'Kantin Sehat', desc: 'Kantin bersih dengan menu bergizi terjangkau untuk siswa.', tag: 'Sehat' },
-  { icon: '🏥', title: 'UKS Modern', desc: 'Unit Kesehatan Sekolah dengan tenaga medis dan peralatan.', tag: 'Siap 24/7' },
+  {
+    image: 'https://i0.wp.com/smpislampapb.sch.id/wp-content/uploads/2016/03/86interioripa.jpg?ssl=1',
+    title: 'Laboratorium MIPA',
+    desc: 'Lab Fisika, Kimia, dan Biologi lengkap dengan peralatan modern.',
+    tag: '3 Lab'
+  },
+  {
+    image: 'https://new-fik.upnvj.ac.id/wp-content/uploads/2024/06/WhatsApp-Image-2024-06-11-at-4.05.11-PM.jpeg',
+    title: 'Lab Komputer',
+    desc: 'Ruang komputer dengan koneksi internet berkecepatan tinggi.',
+    tag: '60 Unit'
+  },
+  {
+    image: 'https://unair.ac.id/wp-content/uploads/2021/01/Ilustrasi-oleh-DPK-Banten.jpg',
+    title: 'Perpustakaan Digital',
+    desc: 'Koleksi buku cetak dan digital sebagai pusat belajar siswa.',
+    tag: '5000+ Buku'
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&q=80&w=500',
+    title: 'Lapangan Olahraga',
+    desc: 'Lapangan basket, voli, dan futsal yang luas dan terawat.',
+    tag: 'Multi Sport'
+  },
+  {
+    image: 'https://inca.ac.id/wp-content/uploads/2025/05/Aula-Serbaguna-Sekolah.jpg',
+    title: 'Aula Serbaguna',
+    desc: 'Aula besar berkapasitas 800 orang untuk berbagai kegiatan.',
+    tag: '800 Orang'
+  },
+  {
+    image: 'https://sman3-jember.sch.id/wp-content/uploads/2022/04/WhatsApp-Image-2023-04-19-at-08.28.042.jpg',
+    title: 'Tempat Ibadah',
+    desc: 'Pura sekolah yang asri untuk kegiatan spiritual siswa.',
+    tag: 'Lengkap'
+  },
+  {
+    image: 'https://new-fik.upnvj.ac.id/wp-content/uploads/2025/03/20250326_071425-768x576.jpg',
+    title: 'Kantin Sehat',
+    desc: 'Kantin bersih dengan menu bergizi terjangkau untuk siswa.',
+    tag: 'Sehat'
+  },
+  {
+    image: 'https://unair.ac.id/wp-content/uploads/2022/08/Foto-by-An-Nadzir.jpg',
+    title: 'UKS Modern',
+    desc: 'Unit Kesehatan Sekolah dengan tenaga medis dan peralatan.',
+    tag: 'Siap 24/7'
+  },
 ];
 
 export default function Facilities() {
@@ -34,20 +74,34 @@ export default function Facilities() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
           {facilities.map((item) => (
             <div key={item.title}
-              className="bg-white rounded-2xl p-5 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 group"
+              className="bg-white rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 group"
               style={{ border: '1px solid #dbeafe' }}>
-              <div className="flex items-start justify-between mb-4">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110"
-                  style={{ background: 'linear-gradient(135deg, #eff6ff, #f0f9ff)', border: '1px solid #bfdbfe' }}>
-                  {item.icon}
+
+              {/* Image Header dengan Tag di Pojok Kanan Atas */}
+              <div className="relative h-44 w-full overflow-hidden bg-slate-200">
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                />
+
+                {/* Tag/Badge Tetap Ada di Pojok Foto */}
+                <div className="absolute top-3 right-3">
+                  <span className="px-3 py-1 rounded-lg text-[10px] font-bold shadow-md backdrop-blur-sm"
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.9)',
+                      color: '#1d4ed8',
+                      border: '1px solid #bfdbfe'
+                    }}>
+                    {item.tag}
+                  </span>
                 </div>
-                <span className="px-2 py-1 rounded-lg text-xs font-bold"
-                  style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
-                  {item.tag}
-                </span>
               </div>
-              <h3 className="font-bold text-sm md:text-base mb-2" style={{ color: '#1e3a8a' }}>{item.title}</h3>
-              <p className="text-xs md:text-sm leading-relaxed" style={{ color: '#64748b' }}>{item.desc}</p>
+
+              <div className="p-5">
+                <h3 className="font-bold text-sm md:text-base mb-2" style={{ color: '#1e3a8a' }}>{item.title}</h3>
+                <p className="text-xs md:text-sm leading-relaxed" style={{ color: '#64748b' }}>{item.desc}</p>
+              </div>
             </div>
           ))}
         </div>

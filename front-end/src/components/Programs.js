@@ -2,58 +2,61 @@ import React, { useState } from 'react';
 
 const programs = [
   {
-    icon: '🔬',
+    image: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80&w=600',
     title: 'MIPA',
     subtitle: 'Matematika & Ilmu Alam',
     desc: 'Program unggulan dengan laboratorium modern dan pembelajaran berbasis penelitian ilmiah.',
     subjects: ['Matematika', 'Fisika', 'Kimia', 'Biologi', 'Informatika'],
-    gradient: 'linear-gradient(135deg, #1e40af, #1d4ed8)',
     tag: 'Paling Favorit',
-    tagBg: '#1d4ed8',
-    lightBg: '#f0f7ff',
   },
   {
-    icon: '📊',
+    // Menggunakan link yang lebih stabil untuk IPS
+    image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&q=80&w=600',
     title: 'IPS',
     subtitle: 'Ilmu Pengetahuan Sosial',
     desc: 'Program komprehensif membangun wawasan sosial, ekonomi, sejarah, dan geografi.',
     subjects: ['Ekonomi', 'Sosiologi', 'Geografi', 'Sejarah', 'Hukum'],
-    gradient: 'linear-gradient(135deg, #0369a1, #0ea5e9)',
     tag: 'Pilihan Populer',
-    tagBg: '#0ea5e9',
-    lightBg: '#f0f9ff',
   },
   {
-    icon: '🎨',
+    image: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&q=80&w=600',
     title: 'Bahasa & Budaya',
     subtitle: 'Bahasa & Sastra',
     desc: 'Mendalami bahasa, sastra, dan seni budaya untuk menghasilkan generasi berkarakter.',
     subjects: ['Bhs Indonesia', 'Bhs Inggris', 'Bhs Mandarin', 'Sastra', 'Seni Budaya'],
-    gradient: 'linear-gradient(135deg, #4338ca, #1d4ed8)',
     tag: 'Kreatif & Inovatif',
-    tagBg: '#4f46e5',
-    lightBg: '#f5f3ff',
   },
 ];
 
 export default function Programs() {
   const [hovered, setHovered] = useState(null);
 
+  const themeGradient = 'linear-gradient(135deg, #1e40af, #1d4ed8)';
+  const themeTextColor = '#1e3a8a';
+
   return (
     <section id="program" className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
+
+        {/* Header - Perbaikan: Menghapus overflow/masking yang menutupi teks */}
+        <div className="text-center mb-12 relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-4"
             style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
             📚 Program Studi
           </div>
-          <h2 className="font-black mb-3" style={{ color: '#1e3a8a', fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)' }}>
+          <h2 className="font-black mb-3 leading-tight" style={{ color: themeTextColor, fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)' }}>
             Pilih Jalur Terbaik{' '}
-            <span style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+            <span className="inline-block" style={{
+              background: themeGradient,
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+              paddingBottom: '4px' // Memberi ruang agar teks tidak terpotong bawahnya
+            }}>
               Masa Depanmu
             </span>
           </h2>
-          <p className="max-w-2xl mx-auto text-sm md:text-base" style={{ color: '#64748b' }}>
+          <p className="max-w-2xl mx-auto text-sm md:text-base text-slate-500 font-medium">
             Tiga jurusan pilihan dengan kurikulum komprehensif dan pengajar berpengalaman
           </p>
         </div>
@@ -61,42 +64,57 @@ export default function Programs() {
         <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
           {programs.map((prog, i) => (
             <div key={prog.title}
-              className="rounded-2xl overflow-hidden cursor-default transition-all duration-300"
+              className="rounded-2xl overflow-hidden transition-all duration-300 bg-white"
               style={{
                 border: '2px solid #dbeafe',
-                boxShadow: hovered === i ? '0 30px 60px rgba(29,78,216,0.18)' : '0 4px 20px rgba(0,0,0,0.06)',
+                boxShadow: hovered === i ? '0 30px 60px rgba(29,78,216,0.15)' : '0 4px 20px rgba(0,0,0,0.04)',
                 transform: hovered === i ? 'translateY(-8px)' : 'translateY(0)',
               }}
               onMouseEnter={() => setHovered(i)}
               onMouseLeave={() => setHovered(null)}
             >
-              {/* Tag */}
-              <div className="relative">
-                <div className="h-40 md:h-44 flex flex-col items-center justify-center gap-2 text-white"
-                  style={{ background: prog.gradient }}>
-                  <div className="text-5xl">{prog.icon}</div>
-                  <div className="font-black text-2xl">{prog.title}</div>
-                  <div className="text-sm opacity-80">{prog.subtitle}</div>
+              {/* Gambar dengan Fallback (agar tidak kosong jika link mati) */}
+              <div className="relative h-48 overflow-hidden bg-slate-100">
+                <img
+                  src={prog.image}
+                  alt={prog.title}
+                  className="w-full h-full object-cover transition-transform duration-700"
+                  style={{ transform: hovered === i ? 'scale(1.1)' : 'scale(1)' }}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&q=80&w=600";
+                  }}
+                />
+                <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.6))' }} />
+
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-4">
+                  <div className="font-black text-2xl drop-shadow-lg text-center">{prog.title}</div>
+                  <div className="text-xs opacity-90 font-medium drop-shadow-md text-center">{prog.subtitle}</div>
                 </div>
-                <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold text-white"
-                  style={{ background: 'rgba(0,0,0,0.25)' }}>
+
+                <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-[10px] font-bold text-white uppercase tracking-wider backdrop-blur-md"
+                  style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.2)' }}>
                   {prog.tag}
                 </div>
               </div>
 
-              <div className="p-5" style={{ background: prog.lightBg }}>
-                <p className="text-sm leading-relaxed mb-4" style={{ color: '#475569' }}>{prog.desc}</p>
-                <div className="mb-5">
-                  <div className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#1e3a8a' }}>Mata Pelajaran Utama</div>
+              {/* Detail Program */}
+              <div className="p-6" style={{ background: '#f8faff' }}>
+                <p className="text-sm leading-relaxed mb-5 text-slate-600 font-medium">{prog.desc}</p>
+
+                <div className="mb-6">
+                  <div className="text-[10px] font-bold uppercase tracking-widest mb-3 text-slate-400">Mata Pelajaran Utama</div>
                   <div className="flex flex-wrap gap-2">
                     {prog.subjects.map(sub => (
-                      <span key={sub} className="px-3 py-1 rounded-lg text-xs font-medium bg-white"
-                        style={{ border: '1px solid #dbeafe', color: '#1d4ed8' }}>{sub}</span>
+                      <span key={sub} className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-blue-600 shadow-sm border border-blue-50">
+                        {sub}
+                      </span>
                     ))}
                   </div>
                 </div>
-                <button className="w-full py-3 text-white font-semibold text-sm rounded-xl transition-all duration-300 hover:opacity-90"
-                  style={{ background: prog.gradient }}>
+
+                <button className="w-full py-3.5 text-white font-bold text-sm rounded-xl transition-all shadow-lg active:scale-95"
+                  style={{ background: themeGradient }}>
                   Pelajari Program →
                 </button>
               </div>
@@ -104,16 +122,14 @@ export default function Programs() {
           ))}
         </div>
 
-        {/* Info bar */}
-        <div className="mt-10 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-5"
-          style={{ background: 'linear-gradient(135deg, #1e3a8a, #0369a1)' }}>
+        {/* Info Bar */}
+        <div className="mt-12 rounded-[2rem] p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl shadow-blue-900/10"
+          style={{ background: 'linear-gradient(135deg, #1e3a8a, #1d4ed8)' }}>
           <div className="text-center md:text-left">
-            <h4 className="text-white font-bold text-lg md:text-xl mb-1">Belum yakin dengan jurusanmu?</h4>
-            <p className="text-sm" style={{ color: '#bfdbfe' }}>Tim konseling kami siap membantu menentukan jalur terbaik sesuai bakat dan minat.</p>
+            <h4 className="text-white font-bold text-xl mb-2">Belum yakin dengan jurusanmu?</h4>
+            <p className="text-blue-100 text-sm opacity-90">Tim konseling kami siap membantu menentukan jalur terbaik sesuai bakat dan minat.</p>
           </div>
-          <button onClick={() => document.querySelector('#kontak')?.scrollIntoView({ behavior: 'smooth' })}
-            className="flex-shrink-0 px-6 py-3 bg-white font-bold text-sm rounded-xl hover:shadow-lg hover:scale-105 transition-all duration-300"
-            style={{ color: '#1e3a8a' }}>
+          <button className="flex-shrink-0 px-8 py-3.5 bg-white text-[#1e3a8a] font-bold text-sm rounded-xl hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
             Konsultasi Gratis
           </button>
         </div>

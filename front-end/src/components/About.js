@@ -1,85 +1,150 @@
 import React from 'react';
 
-export default function About() {
-  return (
-    <section id="about" className="py-20 bg-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid lg:grid-cols-2 gap-12 xl:gap-20 items-center">
+const staffList = [
+  { name: 'Drs. I Made Wiguna, M.Pd.', role: 'Waka Kurikulum / Guru Fisika', image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=400' },
+  { name: 'Ni Luh Ketut Sari, S.Pd.', role: 'Waka Kesiswaan / Guru Biologi', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=400' },
+  { name: 'I Wayan Sudarma, S.Kom.', role: 'Kepala Lab Komputer / Guru Informatika', image: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?auto=format&fit=crop&q=80&w=400' },
+  { name: 'Ida Ayu Putu Utami, M.Hum.', role: 'Kepala Perpustakaan / Guru Bhs Indonesia', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&q=80&w=400' },
+  { name: 'I Gusti Ngurah Agung, S.H.', role: 'Kepala Tata Usaha (TU)', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400' },
+  { name: 'Ni Putu Sri Wahyuni, A.Md.', role: 'Staf Administrasi Perpustakaan', image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=400' },
+  { name: 'I Komang Tri Atmaja, S.Pd.', role: 'Guru Pendidikan Jasmani (Penjas)', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=400' },
+  { name: 'Ni Kadek Ayu Lestari, S.Sn.', role: 'Guru Seni Budaya & Teater', image: 'https://images.unsplash.com/photo-1554151228-14d9def656e4?auto=format&fit=crop&q=80&w=400' },
+];
 
-          {/* Left: Image grid */}
+export default function About() {
+  const themeGradient = 'linear-gradient(135deg, #1e40af, #1d4ed8)';
+  const themeTextColor = '#1e3a8a';
+
+  return (
+    <section id="about" className="py-20 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        {/* --- BAGIAN 1: PROFIL & IMAGE GRID --- */}
+        <div className="grid lg:grid-cols-2 gap-12 items-center mb-24">
           <div className="relative">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-4">
-                <div className="h-48 md:h-56 rounded-2xl flex items-center justify-center text-6xl shadow-xl"
-                  style={{ background: 'linear-gradient(135deg, #1d4ed8, #1e3a8a)' }}>🏫</div>
-                <div className="h-32 md:h-36 rounded-2xl flex items-center justify-center text-5xl shadow-lg"
-                  style={{ background: 'linear-gradient(135deg, #0ea5e9, #0369a1)' }}>📚</div>
+            <div className="grid grid-cols-2 gap-4 md:gap-6">
+              <div className="space-y-4 md:space-y-6">
+                <div className="h-52 md:h-64 rounded-3xl overflow-hidden shadow-lg border border-slate-100">
+                  <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgks4orGwTaSu8sNFRofryCy2pbEvCRnuOpnZulnmCgHSNoRHkLw7tY7Z2bH2K5kx2xbIldZI3V3QkthZwwNnN6z68K-AhSyg6p0EBGdtPOssibxxv7-AXrrdpWlzrblyucBGzSEd4exAoK/s1600/DSC01282.JPG" className="w-full h-full object-cover" alt="School" />
+                </div>
+                <div className="h-36 md:h-44 rounded-3xl overflow-hidden shadow-md border border-slate-100">
+                  <img src="https://www.smadwiwarna.sch.id/wp-content/uploads/2021/04/Kegiatan-Belajar-di-Kelas1.jpg" className="w-full h-full object-cover" alt="Class" />
+                </div>
               </div>
-              <div className="space-y-4 mt-8">
-                <div className="h-32 md:h-36 rounded-2xl flex items-center justify-center text-5xl shadow-lg"
-                  style={{ background: 'linear-gradient(135deg, #4f46e5, #1d4ed8)' }}>🔬</div>
-                <div className="h-48 md:h-56 rounded-2xl flex items-center justify-center text-6xl shadow-xl"
-                  style={{ background: 'linear-gradient(135deg, #0284c7, #0ea5e9)' }}>🎓</div>
+              <div className="space-y-4 md:space-y-6 mt-12">
+                <div className="h-36 md:h-44 rounded-3xl overflow-hidden shadow-md border border-slate-100">
+                  <img src="https://smamda.sch.id/storage/9JfegLCPWdMbl4jWiKyihK483eR63uGAUjnwVSIl.jpeg" className="w-full h-full object-cover" alt="Lab" />
+                </div>
+                <div className="h-52 md:h-64 rounded-3xl overflow-hidden shadow-lg border border-slate-100">
+                  <img src="https://api-webdisdik.jabarprov.go.id/storage/disdik_web/assets/news/img/attachment-1730787140600.jpeg" className="w-full h-full object-cover" alt="Students" />
+                </div>
               </div>
             </div>
-            {/* Floating badge */}
-            <div className="absolute -bottom-5 -right-2 sm:-right-5 bg-white rounded-2xl p-4 flex items-center gap-3 shadow-2xl"
-              style={{ border: '1px solid #dbeafe' }}>
-              <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl"
-                style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)' }}>⭐</div>
+            {/* Badge Akreditasi */}
+            <div className="absolute -bottom-6 -right-2 bg-white rounded-2xl p-4 flex items-center gap-4 shadow-xl border border-blue-50">
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center text-xl shadow-inner" style={{ background: '#eff6ff', color: '#1d4ed8' }}>⭐</div>
               <div>
-                <div className="font-bold text-sm" style={{ color: '#1e3a8a' }}>Akreditasi A</div>
-                <span style={{ color: '#64748b' }}>BAN-S/M 2023</span>
+                <div className="font-black text-slate-900 text-sm">Akreditasi A</div>
+                <div className="text-[10px] font-bold text-blue-500 uppercase">BAN-S/M 2023</div>
               </div>
             </div>
           </div>
 
-          {/* Right: Content */}
-          <div className="mt-8 lg:mt-0">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-4"
+          <div>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold mb-4"
               style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
-              <span className="w-2 h-2 rounded-full inline-block" style={{ background: '#3b82f6' }}></span>
-              Tentang Kami
+              🏛️ Tentang Kami
             </div>
-            <h2 className="font-black leading-tight mb-5" style={{ color: '#1e3a8a', fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)' }}>
-              Sekolah Unggulan di{' '}
-              <span style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+            <h2 className="font-black mb-6 leading-tight" style={{ color: themeTextColor, fontSize: 'clamp(2rem, 4vw, 3rem)' }}>
+              Sekolah Unggulan di <br />
+              <span className="inline-block" style={{ background: themeGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                 Jantung Payangan
               </span>
             </h2>
-            <p className="leading-relaxed mb-4 text-sm md:text-base" style={{ color: '#475569' }}>
-              SMA Negeri 1 Payangan adalah sekolah menengah atas negeri yang terletak di Kecamatan Sumbersari, Kabupaten Jember, Jawa Timur. Berdiri sejak tahun 1990, sekolah ini telah berkembang menjadi salah satu sekolah unggulan di Kabupaten Jember.
+            <p className="text-slate-500 text-base md:text-lg mb-8 font-medium">
+              SMA Negeri 1 Payangan hadir sebagai pusat keunggulan pendidikan yang menggabungkan inovasi digital dengan nilai karakter bangsa.
             </p>
-            <p className="leading-relaxed mb-8 text-sm md:text-base" style={{ color: '#475569' }}>
-              Dengan komitmen pada pendidikan berkualitas tinggi, SMAN 1 Payangan terus berinovasi dalam proses pembelajaran, pengembangan karakter, dan peningkatan prestasi siswa.
-            </p>
-
-            <div className="grid grid-cols-2 gap-3 mb-8">
+            <div className="grid grid-cols-2 gap-4">
               {[
-                { icon: '🎯', title: 'Kurikulum Merdeka', desc: 'Implementasi penuh Kurikulum Merdeka' },
-                { icon: '💻', title: 'Berbasis Digital', desc: 'Pembelajaran berbasis teknologi modern' },
-                { icon: '🌿', title: 'Lingkungan Asri', desc: 'Suasana belajar nyaman dan hijau' },
-                { icon: '🤝', title: 'Komunitas Kuat', desc: 'Alumni dan mitra industri aktif' },
+                {
+                  icon: <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" /><path d="M12 22V12" /><path d="M21 7l-9 5L3 7" /></svg>,
+                  title: 'Kurikulum Merdeka',
+                  bg: '#f0f7ff'
+                },
+                {
+                  icon: <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>,
+                  title: 'Berbasis Digital',
+                  bg: '#f8faff'
+                },
+                {
+                  icon: <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>,
+                  title: 'Lingkungan Asri',
+                  bg: '#f0fdf4'
+                },
+                {
+                  icon: <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
+                  title: 'Komunitas Kuat',
+                  bg: '#fff7ed'
+                },
               ].map(item => (
-                <div key={item.title} className="p-4 rounded-xl transition-all duration-300 hover:shadow-md hover:-translate-y-1"
-                  style={{ background: '#f8faff', border: '1px solid #dbeafe' }}>
-                  <div className="text-2xl mb-2">{item.icon}</div>
-                  <div className="font-semibold text-sm mb-1" style={{ color: '#1e3a8a' }}>{item.title}</div>
-                  <div className="text-xs" style={{ color: '#64748b' }}>{item.desc}</div>
+                <div key={item.title} className="p-4 rounded-2xl border border-blue-50 shadow-sm transition-all hover:shadow-md" style={{ background: item.bg }}>
+                  <div className="mb-2 opacity-90">{item.icon}</div>
+                  <div className="font-black text-[10px] md:text-xs text-slate-800 uppercase tracking-wide">{item.title}</div>
                 </div>
               ))}
             </div>
-
-            <button onClick={() => document.querySelector('#kontak')?.scrollIntoView({ behavior: 'smooth' })}
-              className="inline-flex items-center gap-2 px-6 py-3 text-white font-semibold rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-lg text-sm"
-              style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)' }}>
-              Pelajari Lebih Lanjut
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-            </button>
           </div>
         </div>
+
+        {/* --- BAGIAN 2: SAMBUTAN KEPALA SEKOLAH --- */}
+        <div className="grid lg:grid-cols-12 gap-8 items-center mb-24 p-6 md:p-10 rounded-[2rem] bg-slate-50 border border-slate-100">
+          <div className="lg:col-span-8 order-2 lg:order-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase mb-4"
+              style={{ background: '#ffffff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
+              Pesan Pimpinan
+            </div>
+            <h3 className="text-2xl md:text-3xl font-black text-[#1e3a8a] mb-4">Sambutan Kepala Sekolah</h3>
+            <p className="text-slate-600 text-sm md:text-base leading-relaxed italic mb-6">
+              "Kami berkomitmen membangun lingkungan belajar yang inspiratif, di mana setiap siswa didorong untuk mengeksplorasi potensi terbaiknya dalam harmoni antara teknologi dan budaya lokal."
+            </p>
+            <p className="font-black text-[#1d4ed8] text-sm">— Nama Kepala Sekolah, S.Pd., M.Pd.</p>
+          </div>
+          <div className="lg:col-span-4 order-1 lg:order-2 flex justify-center">
+            <div className="relative w-full max-w-[280px]">
+              <div className="absolute -inset-2 bg-blue-100 rounded-3xl transform rotate-3"></div>
+              <div className="relative rounded-2xl overflow-hidden border-4 border-white shadow-lg">
+                <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=400" className="w-full h-72 object-cover" alt="Kepsek" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* --- BAGIAN 3: DAFTAR GURU & KARYAWAN --- */}
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold mb-4"
+            style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
+            👨‍🏫 Tim Pengajar
+          </div>
+          <h2 className="text-3xl md:text-4xl font-black text-[#1e3a8a]">Mengenal Guru & Staf</h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {staffList.map((item, i) => (
+            <div key={i} className="group bg-white rounded-2xl overflow-hidden border border-blue-50 shadow-sm hover:shadow-md transition-all">
+              <div className="relative h-48 overflow-hidden bg-slate-100">
+                <img src={item.image} alt={item.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                <div className="absolute bottom-2 right-2">
+                  <span className="px-2 py-1 rounded-lg text-[9px] font-bold bg-white/90 text-blue-600 border border-blue-100">STAFF</span>
+                </div>
+              </div>
+              <div className="p-5">
+                <h4 className="font-black text-slate-800 text-sm mb-1 group-hover:text-blue-600 transition-colors">{item.name}</h4>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.role}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
       </div>
     </section>
   );
