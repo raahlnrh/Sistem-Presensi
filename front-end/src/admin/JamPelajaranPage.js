@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ConfirmModal from './ConfirmModal';
 import { apiGet, apiPost, apiPut, apiDelete } from './api';
+import { useLanguage } from './LanguageContext';
 
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
 const emptyForm = { jam_ke:'', jam_mulai:'', jam_selesai:'' };
 
 export default function JamPelajaranPage() {
+  const { t } = useLanguage();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -76,7 +78,7 @@ export default function JamPelajaranPage() {
     <div>
       <ConfirmModal
         open={confirmId !== null}
-        message="Jam pelajaran yang dihapus tidak dapat dikembalikan."
+        message={t.jamPelajaran.deleteMsg}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
         loading={deleting}
@@ -84,14 +86,14 @@ export default function JamPelajaranPage() {
 
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
-          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Jam Pelajaran</h1>
-          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>Kelola slot waktu pelajaran per hari</p>
+          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>{t.jamPelajaran.title}</h1>
+          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>{t.jamPelajaran.subtitle}</p>
         </div>
         {!showForm && (
           <button onClick={() => { setShowForm(true); setForm(emptyForm); setEditId(null); setErrors({}); }}
             style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 18px', borderRadius:10, border:'none', background:'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Tambah Jam
+            {t.jamPelajaran.addBtn}
           </button>
         )}
       </div>
@@ -101,7 +103,7 @@ export default function JamPelajaranPage() {
 
       {showForm && (
         <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:16, padding:'24px 28px', marginBottom:24, boxShadow:'0 4px 24px rgba(30,82,212,0.07)' }}>
-          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? '✏️ Edit Jam Pelajaran' : '➕ Tambah Jam Pelajaran'}</h2>
+          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? t.jamPelajaran.editTitle : t.jamPelajaran.addTitle}</h2>
           <form onSubmit={handleSubmit}>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))', gap:'16px 20px' }}>
               <div>
@@ -122,10 +124,10 @@ export default function JamPelajaranPage() {
             </div>
             <div style={{ display:'flex', gap:10, marginTop:20 }}>
               <button type="submit" disabled={saving} style={{ padding:'9px 22px', borderRadius:9, border:'none', background: saving ? '#94a3b8':'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor: saving ? 'not-allowed':'pointer' }}>
-                {saving ? 'Menyimpan...' : (editId ? 'Simpan Perubahan' : 'Simpan')}
+                {saving ? t.jamPelajaran.saving : (editId ? t.jamPelajaran.saveChanges : t.jamPelajaran.save)}
               </button>
               <button type="button" onClick={() => { setShowForm(false); setEditId(null); setForm(emptyForm); setErrors({}); }}
-                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>Batal</button>
+                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>{t.jamPelajaran.cancel}</button>
             </div>
           </form>
         </div>
@@ -136,14 +138,14 @@ export default function JamPelajaranPage() {
           <table style={{ width:'100%', borderCollapse:'collapse', minWidth:500 }}>
             <thead>
               <tr style={{ background:'#f8faff' }}>
-                {['#', 'Jam Ke', 'Jam Mulai', 'Jam Selesai', 'Durasi', 'Aksi'].map(h => (
+                {[t.jamPelajaran.colNo, t.jamPelajaran.colSlot, t.jamPelajaran.colStart, t.jamPelajaran.colEnd, t.jamPelajaran.colDuration, t.jamPelajaran.colAction].map(h => (
                   <th key={h} style={{ padding:'12px 16px', textAlign:'left', fontSize:11, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:0.5, whiteSpace:'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {data.length === 0 ? (
-                <tr><td colSpan={6} style={{ padding:'30px 16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>Belum ada jam pelajaran.</td></tr>
+                <tr><td colSpan={6} style={{ padding:'30px 16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>{t.jamPelajaran.noData}</td></tr>
               ) : [...data].sort((a,b) => (a.jam_ke||0)-(b.jam_ke||0)).map((j, i) => {
                 let durasi = '-';
                 if (j.jam_mulai && j.jam_selesai) {
@@ -166,9 +168,9 @@ export default function JamPelajaranPage() {
                     <td style={{ padding:'12px 16px' }}>
                       <div style={{ display:'flex', gap:6 }}>
                         <button onClick={() => { setForm({ jam_ke:j.jam_ke||'', jam_mulai:j.jam_mulai||'', jam_selesai:j.jam_selesai||'' }); setEditId(j.id_jam); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
-                          style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
+                          style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.jamPelajaran.edit}</button>
                         <button onClick={() => setConfirmId(j.id_jam)}
-                          style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
+                          style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.jamPelajaran.delete}</button>
                       </div>
                     </td>
                   </tr>

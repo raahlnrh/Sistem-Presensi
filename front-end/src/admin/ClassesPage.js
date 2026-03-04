@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ConfirmModal from './ConfirmModal';
 import { apiGet, apiPost, apiPut, apiDelete } from './api';
+import { useLanguage } from './LanguageContext';
 
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
 const emptyForm = { nama_kelas:'', jenjang:'', wali_kelas:'', id_tahun_ajaran:'' };
 
 export default function ClassesPage() {
+  const { t } = useLanguage();
   const [data, setData] = useState([]);
   const [tahunAjaran, setTahunAjaran] = useState([]);
   const [guru, setGuru] = useState([]);
@@ -93,7 +95,7 @@ export default function ClassesPage() {
     <div>
       <ConfirmModal
         open={confirmId !== null}
-        message="Kelas yang dihapus tidak dapat dikembalikan."
+        message={t.classes.deleteMsg}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
         loading={deleting}
@@ -101,14 +103,14 @@ export default function ClassesPage() {
 
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
-          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Data Kelas</h1>
-          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>Kelola daftar kelas dan wali kelas</p>
+          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>{t.classes.title}</h1>
+          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>{t.classes.subtitle}</p>
         </div>
         {!showForm && (
           <button onClick={() => { setShowForm(true); setForm(emptyForm); setEditId(null); setErrors({}); }}
             style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 18px', borderRadius:10, border:'none', background:'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Tambah Kelas
+            {t.classes.addBtn}
           </button>
         )}
       </div>
@@ -118,7 +120,7 @@ export default function ClassesPage() {
 
       {showForm && (
         <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:16, padding:'24px 28px', marginBottom:24, boxShadow:'0 4px 24px rgba(30,82,212,0.07)' }}>
-          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? '✏️ Edit Kelas' : '➕ Tambah Kelas Baru'}</h2>
+          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? t.classes.editTitle : t.classes.addTitle}</h2>
           <form onSubmit={handleSubmit}>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))', gap:'16px 20px' }}>
               <div>
@@ -152,10 +154,10 @@ export default function ClassesPage() {
             </div>
             <div style={{ display:'flex', gap:10, marginTop:20 }}>
               <button type="submit" disabled={saving} style={{ padding:'9px 22px', borderRadius:9, border:'none', background: saving ? '#94a3b8':'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor:saving?'not-allowed':'pointer' }}>
-                {saving ? 'Menyimpan...' : (editId ? 'Simpan Perubahan' : 'Simpan')}
+                {saving ? t.classes.saving : (editId ? t.classes.saveChanges : t.classes.save)}
               </button>
               <button type="button" onClick={() => { setShowForm(false); setEditId(null); setForm(emptyForm); setErrors({}); }}
-                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>Batal</button>
+                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>{t.classes.cancel}</button>
             </div>
           </form>
         </div>
@@ -169,11 +171,11 @@ export default function ClassesPage() {
       </div>
 
       <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:14, overflow:'auto' }}>
-        {loading ? <div style={{ padding:'40px 16px', textAlign:'center', color:'#94a3b8', fontSize:14 }}>⏳ Memuat data...</div> : (
+        {loading ? <div style={{ padding:'40px 16px', textAlign:'center', color:'#94a3b8', fontSize:14 }}>{t.classes.loading}</div> : (
           <table style={{ width:'100%', borderCollapse:'collapse', minWidth:700 }}>
             <thead>
               <tr style={{ background:'#f8faff' }}>
-                {['#', 'Kelas', 'Wali Kelas', 'Tahun Ajaran', 'Aksi'].map(h => (
+                {[t.classes.colNo, t.classes.colName, 'Wali Kelas', t.classes.colYear, t.classes.colAction].map(h => (
                   <th key={h} style={{ padding:'12px 16px', textAlign:'left', fontSize:11, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:0.5, whiteSpace:'nowrap' }}>{h}</th>
                 ))}
               </tr>
@@ -196,9 +198,9 @@ export default function ClassesPage() {
                   <td style={{ padding:'12px 16px' }}>
                     <div style={{ display:'flex', gap:6 }}>
                       <button onClick={() => { setForm({ nama_kelas:k.nama_kelas||'', jenjang:k.jenjang||'', wali_kelas:k.wali_kelas||'', id_tahun_ajaran:k.id_tahun_ajaran||'' }); setEditId(k.id_kelas); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
-                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
+                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.classes.edit}</button>
                       <button onClick={() => setConfirmId(k.id_kelas)}
-                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
+                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.classes.delete}</button>
                     </div>
                   </td>
                 </tr>

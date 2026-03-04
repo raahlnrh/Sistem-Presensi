@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ConfirmModal from './ConfirmModal';
 import { apiDelete } from './api';
+import { useLanguage } from './LanguageContext';
 
 const API_BASE = 'http://localhost:8080/api';
 const UPLOAD_BASE = 'http://localhost:8080/uploads/informasi';
@@ -109,6 +110,7 @@ function Field({ label, required, error, children }) {
 }
 
 export default function InformasiPage() {
+  const { t } = useLanguage();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -261,7 +263,7 @@ export default function InformasiPage() {
     <div>
       <ConfirmModal
         open={confirmId !== null}
-        message="Informasi yang dihapus tidak dapat dikembalikan."
+        message={t.informasi.deleteMsg}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
         loading={deleting}
@@ -269,8 +271,8 @@ export default function InformasiPage() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#1e293b', margin: 0 }}>Informasi Sekolah</h1>
-          <p style={{ fontSize: 13, color: '#64748b', margin: '4px 0 0' }}>Kelola pengumuman dan informasi untuk siswa</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#1e293b', margin: 0 }}>{t.informasi.title}</h1>
+          <p style={{ fontSize: 13, color: '#64748b', margin: '4px 0 0' }}>{t.informasi.subtitle}</p>
         </div>
         {!showForm && (
           <button
@@ -285,7 +287,7 @@ export default function InformasiPage() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
-            Tambah Informasi
+            {t.informasi.addBtn}
           </button>
         )}
       </div>
@@ -306,7 +308,7 @@ export default function InformasiPage() {
       {showForm && (
         <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: '24px 28px', marginBottom: 24, boxShadow: '0 4px 24px rgba(30,82,212,0.07)' }}>
           <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1e293b', marginBottom: 20, marginTop: 0 }}>
-            {editId !== null ? '✏️ Edit Informasi' : '➕ Tambah Informasi Baru'}
+            {editId !== null ? t.informasi.editTitle : t.informasi.addTitle}
           </h2>
           <form onSubmit={handleSubmit}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px 20px', marginBottom: 16 }}>
@@ -397,7 +399,7 @@ export default function InformasiPage() {
                   cursor: saving ? 'not-allowed' : 'pointer',
                 }}
               >
-                {saving ? 'Menyimpan...' : (editId !== null ? 'Simpan Perubahan' : 'Simpan')}
+                {saving ? t.informasi.saving : (editId !== null ? t.informasi.saveChanges : t.informasi.save)}
               </button>
               <button
                 type="button"
@@ -407,7 +409,7 @@ export default function InformasiPage() {
                   background: '#f8faff', color: '#64748b', fontWeight: 600, fontSize: 13, cursor: 'pointer',
                 }}
               >
-                Batal
+                {t.informasi.cancel}
               </button>
             </div>
           </form>
@@ -432,7 +434,7 @@ export default function InformasiPage() {
           value={filterJenjang}
           onChange={e => setFilterJenjang(e.target.value)}
         >
-          <option value="Semua">Semua Jenjang</option>
+          <option value="Semua">{t.informasi.allGrade}</option>
           {JENJANG_OPTIONS.map(j => (
             <option key={j} value={j}>Kelas {j}</option>
           ))}
@@ -454,7 +456,7 @@ export default function InformasiPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 700 }}>
             <thead>
               <tr style={{ background: '#f8faff' }}>
-                {['#', 'Judul', 'Target Jenjang', 'Isi', 'Lampiran', 'Tanggal', 'Aksi'].map(h => (
+                {[t.informasi.colNo, t.informasi.colTitle, t.informasi.colGrade, t.informasi.colContent, t.informasi.colAttachment, t.informasi.colDate, t.informasi.colAction].map(h => (
                   <th key={h} style={{ padding: '12px 13px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
                     {h}
                   </th>
@@ -466,8 +468,8 @@ export default function InformasiPage() {
                 <tr>
                   <td colSpan={7} style={{ padding: '30px 16px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
                     {list.length === 0
-                      ? 'Belum ada informasi. Klik "Tambah Informasi" untuk menambahkan.'
-                      : 'Tidak ada data yang cocok dengan pencarian.'}
+                      ? t.informasi.noData
+                      : t.informasi.noDataFilter}
                   </td>
                 </tr>
               ) : filtered.map((item, i) => (

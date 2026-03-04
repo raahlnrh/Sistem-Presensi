@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ConfirmModal from './ConfirmModal';
 import { apiGet, apiPost, apiPut, apiDelete } from './api';
+import { useLanguage } from './LanguageContext';
 
 const inputStyle = { width:'100%', padding:'9px 12px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:13, color:'#1e293b', background:'#f8faff', outline:'none', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:5, display:'block' };
 const emptyForm = { tahun_mulai:'', tahun_selesai:'', semester:'Ganjil', status:'Aktif' };
 
 export default function TahunAjaranPage() {
+  const { t } = useLanguage();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,7 +77,7 @@ export default function TahunAjaranPage() {
     <div>
       <ConfirmModal
         open={confirmId !== null}
-        message="Tahun ajaran yang dihapus tidak dapat dikembalikan."
+        message={t.tahunAjaran.deleteMsg}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
         loading={deleting}
@@ -83,14 +85,14 @@ export default function TahunAjaranPage() {
 
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
-          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Tahun Ajaran</h1>
-          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>Kelola data tahun ajaran aktif</p>
+          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>{t.tahunAjaran.title}</h1>
+          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>{t.tahunAjaran.subtitle}</p>
         </div>
         {!showForm && (
           <button onClick={() => { setShowForm(true); setForm(emptyForm); setEditId(null); setErrors({}); }}
             style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 18px', borderRadius:10, border:'none', background:'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Tambah Tahun Ajaran
+            {t.tahunAjaran.addBtn}
           </button>
         )}
       </div>
@@ -100,7 +102,7 @@ export default function TahunAjaranPage() {
 
       {showForm && (
         <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:16, padding:'24px 28px', marginBottom:24, boxShadow:'0 4px 24px rgba(30,82,212,0.07)' }}>
-          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? '✏️ Edit Tahun Ajaran' : '➕ Tambah Tahun Ajaran'}</h2>
+          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? t.tahunAjaran.editTitle : t.tahunAjaran.addTitle}</h2>
           <form onSubmit={handleSubmit}>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(200px, 1fr))', gap:'16px 20px' }}>
               <div>
@@ -130,10 +132,10 @@ export default function TahunAjaranPage() {
             </div>
             <div style={{ display:'flex', gap:10, marginTop:20 }}>
               <button type="submit" disabled={saving} style={{ padding:'9px 22px', borderRadius:9, border:'none', background: saving ? '#94a3b8':'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor: saving ? 'not-allowed':'pointer' }}>
-                {saving ? 'Menyimpan...' : (editId ? 'Simpan Perubahan' : 'Simpan')}
+                {saving ? t.tahunAjaran.saving : (editId ? t.tahunAjaran.saveChanges : t.tahunAjaran.save)}
               </button>
               <button type="button" onClick={() => { setShowForm(false); setEditId(null); setForm(emptyForm); setErrors({}); }}
-                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>Batal</button>
+                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>{t.tahunAjaran.cancel}</button>
             </div>
           </form>
         </div>
@@ -144,31 +146,31 @@ export default function TahunAjaranPage() {
           <table style={{ width:'100%', borderCollapse:'collapse', minWidth:600 }}>
             <thead>
               <tr style={{ background:'#f8faff' }}>
-                {['#', 'Tahun Awal', 'Tahun Akhir', 'Semester', 'Status', 'Aksi'].map(h => (
+                {[t.tahunAjaran.colNo, t.tahunAjaran.colStart, t.tahunAjaran.colEnd, 'Semester', t.tahunAjaran.colStatus, t.tahunAjaran.colAction].map(h => (
                   <th key={h} style={{ padding:'12px 16px', textAlign:'left', fontSize:11, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:0.5, whiteSpace:'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {data.length === 0 ? (
-                <tr><td colSpan={6} style={{ padding:'30px 16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>Belum ada data tahun ajaran.</td></tr>
-              ) : data.map((t, i) => (
-                <tr key={t.id_tahun_ajaran} style={{ borderTop:'1px solid #f1f5f9' }}
+                <tr><td colSpan={6} style={{ padding:'30px 16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>{t.tahunAjaran.noData}</td></tr>
+              ) : data.map((ta, i) => (
+                <tr key={ta.id_tahun_ajaran} style={{ borderTop:'1px solid #f1f5f9' }}
                   onMouseEnter={e => e.currentTarget.style.background='#f8faff'}
                   onMouseLeave={e => e.currentTarget.style.background='#fff'}>
                   <td style={{ padding:'12px 16px', fontSize:13, color:'#94a3b8' }}>{i+1}</td>
-                  <td style={{ padding:'12px 16px', fontSize:13, fontWeight:600, color:'#1e293b' }}>{t.tahun_mulai}</td>
-                  <td style={{ padding:'12px 16px', fontSize:13, color:'#475569' }}>{t.tahun_selesai}</td>
-                  <td style={{ padding:'12px 16px', fontSize:13, color:'#475569' }}>{t.semester}</td>
+                  <td style={{ padding:'12px 16px', fontSize:13, fontWeight:600, color:'#1e293b' }}>{ta.tahun_mulai}</td>
+                  <td style={{ padding:'12px 16px', fontSize:13, color:'#475569' }}>{ta.tahun_selesai}</td>
+                  <td style={{ padding:'12px 16px', fontSize:13, color:'#475569' }}>{ta.semester}</td>
                   <td style={{ padding:'12px 16px' }}>
-                    <span style={{ fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:20, background: t.status==='Aktif' ? '#f0fdf4':'#fef2f2', color: t.status==='Aktif' ? '#16a34a':'#dc2626' }}>{t.status}</span>
+                    <span style={{ fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:20, background: ta.status==='Aktif' ? '#f0fdf4':'#fef2f2', color: ta.status==='Aktif' ? '#16a34a':'#dc2626' }}>{ta.status}</span>
                   </td>
                   <td style={{ padding:'12px 16px' }}>
                     <div style={{ display:'flex', gap:6 }}>
-                      <button onClick={() => { setForm({ tahun_mulai:t.tahun_mulai||'', tahun_selesai:t.tahun_selesai||'', semester:t.semester||'Ganjil', status:t.status||'Aktif' }); setEditId(t.id_tahun_ajaran); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
-                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
-                      <button onClick={() => setConfirmId(t.id_tahun_ajaran)}
-                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
+                      <button onClick={() => { setForm({ tahun_mulai:ta.tahun_mulai||'', tahun_selesai:ta.tahun_selesai||'', semester:ta.semester||'Ganjil', status:ta.status||'Aktif' }); setEditId(ta.id_tahun_ajaran); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
+                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.tahunAjaran.edit}</button>
+                      <button onClick={() => setConfirmId(ta.id_tahun_ajaran)}
+                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.tahunAjaran.delete}</button>
                     </div>
                   </td>
                 </tr>

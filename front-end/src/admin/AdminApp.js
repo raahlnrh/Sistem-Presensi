@@ -15,10 +15,17 @@ import JamPelajaranPage from './JamPelajaranPage';
 import JadwalPelajaranPage from './JadwalPelajaranPage';
 import InformasiPage from './InformasiPage';
 import LokasiPage from './LokasiPage';
+import { LanguageProvider } from './LanguageContext';
 
 export default function AdminApp({ onLogout }) {
-  const [page, setPage] = useState('dashboard');
-  const navigate = (p) => setPage(p);
+  const [page, setPage] = useState(
+    () => localStorage.getItem('adminPage') || 'dashboard'
+  );
+
+  const navigate = (p) => {
+    localStorage.setItem('adminPage', p);
+    setPage(p);
+  };
 
   // Ambil data auth dari localStorage
   const authRaw = localStorage.getItem('authData');
@@ -68,15 +75,17 @@ export default function AdminApp({ onLogout }) {
   const sidebarPage = page === 'add-student' ? 'students' : page;
 
   return (
-    <AdminLayout
-      page={sidebarPage}
-      setPage={navigate}
-      onLogout={onLogout}
-      role={role}
-      profile={profile}
-      userData={userData}
-    >
-      {renderPage()}
-    </AdminLayout>
+    <LanguageProvider>
+      <AdminLayout
+        page={sidebarPage}
+        setPage={navigate}
+        onLogout={onLogout}
+        role={role}
+        profile={profile}
+        userData={userData}
+      >
+        {renderPage()}
+      </AdminLayout>
+    </LanguageProvider>
   );
 }

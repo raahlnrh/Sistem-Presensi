@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import ConfirmModal from './ConfirmModal';
+import { useLanguage } from './LanguageContext';
 
 const API_BASE = 'http://localhost:8080/api';
 const FOTO_BASE = 'http://localhost:8080/uploads/foto_siswa';
@@ -50,6 +51,7 @@ const Field = ({ label, required, error, children }) => (
 );
 
 export default function StudentsPage() {
+  const { t } = useLanguage();
   const [students, setStudents] = useState([]);
   const [kelasList, setKelasList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -331,7 +333,7 @@ export default function StudentsPage() {
     <div>
       <ConfirmModal
         open={confirmId !== null}
-        message="Data siswa yang dihapus tidak dapat dikembalikan."
+        message={t.students.deleteMsg}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
         loading={deleting}
@@ -339,8 +341,8 @@ export default function StudentsPage() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#1e293b', margin: 0 }}>Data Siswa</h1>
-          <p style={{ fontSize: 13, color: '#64748b', margin: '4px 0 0' }}>Kelola seluruh data siswa terdaftar</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#1e293b', margin: 0 }}>{t.students.title}</h1>
+          <p style={{ fontSize: 13, color: '#64748b', margin: '4px 0 0' }}>{t.students.subtitle}</p>
         </div>
         {!showForm && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -358,7 +360,7 @@ export default function StudentsPage() {
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 10, border: '1px solid #a3e635', background: '#f0fdf4', color: '#16a34a', fontWeight: 700, fontSize: 12, cursor: importing ? 'not-allowed' : 'pointer' }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              {importing ? 'Mengimpor...' : 'Import Excel'}
+              {importing ? t.students.importing : t.students.importExcel}
             </button>
             <input ref={importRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }} onChange={handleImport} />
             <button
@@ -373,7 +375,7 @@ export default function StudentsPage() {
               style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Tambah Siswa
+              {t.students.addBtn}
             </button>
           </div>
         )}
@@ -395,11 +397,11 @@ export default function StudentsPage() {
       {showForm && (
         <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: '24px 28px', marginBottom: 24, boxShadow: '0 4px 24px rgba(30,82,212,0.07)' }}>
           <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1e293b', marginBottom: 20, marginTop: 0 }}>
-            {editId !== null ? '✏️ Edit Data Siswa' : '➕ Tambah Siswa Baru'}
+            {editId !== null ? t.students.editTitle : t.students.addTitle}
           </h2>
           <form onSubmit={handleSubmit}>
             {/* Section: Data Pribadi */}
-            <p style={{ fontSize: 12, fontWeight: 700, color: '#6366f1', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>Data Pribadi</p>
+            <p style={{ fontSize: 12, fontWeight: 700, color: '#6366f1', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>{t.students.sectionPrivate}</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px 20px', marginBottom: 20 }}>
               <Field label="NISN" required error={errors.nisn}>
                 <input
@@ -501,7 +503,7 @@ export default function StudentsPage() {
             </div>
 
             {/* Section: Data Orang Tua */}
-            <p style={{ fontSize: 12, fontWeight: 700, color: '#6366f1', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>Data Orang Tua / Wali</p>
+            <p style={{ fontSize: 12, fontWeight: 700, color: '#6366f1', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>{t.students.sectionParent}</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px 20px', marginBottom: 20 }}>
               <Field label="Nama Orang Tua" required error={errors.nama_orangtua}>
                 <input
@@ -548,14 +550,14 @@ export default function StudentsPage() {
                 disabled={saving}
                 style={{ padding: '9px 22px', borderRadius: 9, border: 'none', background: saving ? '#94a3b8' : 'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color: '#fff', fontWeight: 700, fontSize: 13, cursor: saving ? 'not-allowed' : 'pointer' }}
               >
-                {saving ? 'Menyimpan...' : (editId !== null ? 'Simpan Perubahan' : 'Simpan')}
+                {saving ? t.students.saving : (editId !== null ? t.students.saveChanges : t.students.save)}
               </button>
               <button
                 type="button"
                 onClick={handleCancel}
                 style={{ padding: '9px 18px', borderRadius: 9, border: '1px solid #e2e8f0', background: '#f8faff', color: '#64748b', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
               >
-                Batal
+                {t.students.cancel}
               </button>
             </div>
           </form>
@@ -578,16 +580,16 @@ export default function StudentsPage() {
           value={filterGender}
           onChange={e => setFilterGender(e.target.value)}
         >
-          <option value="Semua">Semua Jenis Kelamin</option>
-          <option value="Laki-laki">Laki-laki</option>
-          <option value="Perempuan">Perempuan</option>
+          <option value="Semua">{t.students.allGender}</option>
+          <option value="Laki-laki">{t.students.male}</option>
+          <option value="Perempuan">{t.students.female}</option>
         </select>
         <select
           style={{ ...inputStyle, width: 'auto', minWidth: 180, background: '#fff', border: '1px solid #e2e8f0', cursor: 'pointer' }}
           value={filterKelas}
           onChange={e => setFilterKelas(e.target.value)}
         >
-          <option value="Semua">Semua Kelas</option>
+          <option value="Semua">{t.students.allClasses}</option>
           {kelasList.map(k => (
             <option key={k.id_kelas} value={String(k.id_kelas)}>
               {k.jenjang ? `${k.jenjang} - ${k.nama_kelas}` : k.nama_kelas}
@@ -596,7 +598,7 @@ export default function StudentsPage() {
         </select>
         {(search || filterGender !== 'Semua' || filterKelas !== 'Semua') && (
           <span style={{ fontSize: 12, color: '#64748b' }}>
-            Menampilkan <b>{filtered.length}</b> dari <b>{students.length}</b> siswa
+            {t.students.showing} <b>{filtered.length}</b> {t.students.of} <b>{students.length}</b> {t.students.students}
           </span>
         )}
       </div>
@@ -605,13 +607,13 @@ export default function StudentsPage() {
       <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, overflow: 'auto' }}>
         {loading ? (
           <div style={{ padding: '40px 16px', textAlign: 'center', color: '#94a3b8', fontSize: 14 }}>
-            ⏳ Memuat data siswa...
+            {t.students.loading}
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1100 }}>
             <thead>
               <tr style={{ background: '#f8faff' }}>
-                {['#', 'Foto', 'NISN', 'Nama Siswa', 'Kelas', 'Jenis Kelamin', 'Tempat, Tgl Lahir', 'Nama Orang Tua', 'No. HP', 'Alamat', 'Aksi'].map(h => (
+                {[t.students.colNo, t.students.colPhoto, t.students.colNISN, t.students.colName, t.students.colClass, t.students.colGender, t.students.colBirth, t.students.colParent, t.students.colPhone, t.students.colAddress, t.students.colAction].map(h => (
                   <th key={h} style={{ padding: '12px 13px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>

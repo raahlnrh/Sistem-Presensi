@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ConfirmModal from './ConfirmModal';
 import { apiPost, apiPut, apiDelete } from './api';
+import { useLanguage } from './LanguageContext';
 
 const API_BASE = 'http://localhost:8080/api';
 
@@ -9,6 +10,7 @@ const labelStyle = { fontSize:12, fontWeight:600, color:'#475569', marginBottom:
 const emptyForm = { username:'', email:'', password:'', role_id:'' };
 
 export default function UsersPage() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -98,24 +100,19 @@ export default function UsersPage() {
 
   return (
     <div>
-      <ConfirmModal
-        open={confirmId !== null}
-        message="User yang dihapus tidak dapat dikembalikan."
-        onConfirm={handleDelete}
-        onCancel={() => setConfirmId(null)}
-        loading={deleting}
-      />
+      <ConfirmModal open={confirmId !== null} message={t.users.deleteMsg}
+        onConfirm={handleDelete} onCancel={() => setConfirmId(null)} loading={deleting} />
 
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22 }}>
         <div>
-          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Data Users</h1>
-          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>Kelola akun pengguna sistem</p>
+          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>{t.users.title}</h1>
+          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>{t.users.subtitle}</p>
         </div>
         {!showForm && (
           <button onClick={() => { setShowForm(true); setForm(emptyForm); setEditId(null); setErrors({}); }}
             style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 18px', borderRadius:10, border:'none', background:'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Tambah User
+            {t.users.addBtn}
           </button>
         )}
       </div>
@@ -125,7 +122,7 @@ export default function UsersPage() {
 
       {showForm && (
         <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:16, padding:'24px 28px', marginBottom:24, boxShadow:'0 4px 24px rgba(30,82,212,0.07)' }}>
-          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? '✏️ Edit User' : '➕ Tambah User Baru'}</h2>
+          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId ? t.users.editTitle : t.users.addTitle}</h2>
           <form onSubmit={handleSubmit}>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))', gap:'16px 20px' }}>
               <div>
@@ -155,10 +152,10 @@ export default function UsersPage() {
             <div style={{ display:'flex', gap:10, marginTop:20 }}>
               <button type="submit" disabled={saving}
                 style={{ padding:'9px 22px', borderRadius:9, border:'none', background: saving ? '#94a3b8' : 'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor: saving ? 'not-allowed':'pointer' }}>
-                {saving ? 'Menyimpan...' : (editId ? 'Simpan Perubahan' : 'Simpan')}
+                {saving ? t.users.saving : (editId ? t.users.saveChanges : t.users.save)}
               </button>
               <button type="button" onClick={() => { setShowForm(false); setEditId(null); setForm(emptyForm); setErrors({}); }}
-                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>Batal</button>
+                style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>{t.users.cancel}</button>
             </div>
           </form>
         </div>
@@ -172,11 +169,11 @@ export default function UsersPage() {
       </div>
 
       <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:14, overflow:'auto' }}>
-        {loading ? <div style={{ padding:'40px 16px', textAlign:'center', color:'#94a3b8', fontSize:14 }}>⏳ Memuat data...</div> : (
+        {loading ? <div style={{ padding:'40px 16px', textAlign:'center', color:'#94a3b8', fontSize:14 }}>{t.users.loading}</div> : (
           <table style={{ width:'100%', borderCollapse:'collapse', minWidth:600 }}>
             <thead>
               <tr style={{ background:'#f8faff' }}>
-                {['#', 'Username', 'Email', 'Role', 'Aksi'].map(h => (
+                {[t.users.colNo, 'Username', 'Email', 'Role', t.users.colAction].map(h => (
                   <th key={h} style={{ padding:'12px 16px', textAlign:'left', fontSize:11, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:0.5, whiteSpace:'nowrap' }}>{h}</th>
                 ))}
               </tr>
@@ -204,9 +201,9 @@ export default function UsersPage() {
                   <td style={{ padding:'12px 16px' }}>
                     <div style={{ display:'flex', gap:6 }}>
                       <button onClick={() => { setForm({ username: u.username||'', email: u.email||'', password:'', role_id: u.role_id||'' }); setEditId(u.id); setShowForm(true); setErrors({}); window.scrollTo({top:0,behavior:'smooth'}); }}
-                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>Edit</button>
+                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.users.edit}</button>
                       <button onClick={() => setConfirmId(u.id)}
-                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>Hapus</button>
+                        style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer' }}>{t.users.delete}</button>
                     </div>
                   </td>
                 </tr>

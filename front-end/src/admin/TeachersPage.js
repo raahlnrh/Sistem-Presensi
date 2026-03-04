@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import ConfirmModal from './ConfirmModal';
 import { apiGet, apiPost, apiPut, apiDelete } from './api';
+import { useLanguage } from './LanguageContext';
 
 const emptyForm = {
   nip: '', nama_guru: '', no_telepon: '',
@@ -301,6 +302,7 @@ function ImportModal({ onClose, onSuccess, existingNips }) {
 
 // ─── Main Component ────────────────────────────────────────────────────────────
 export default function TeachersPage() {
+  const { t } = useLanguage();
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
@@ -408,7 +410,7 @@ export default function TeachersPage() {
 
       <ConfirmModal
         open={confirmId !== null}
-        message="Data guru yang dihapus tidak dapat dikembalikan."
+        message={t.teachers.deleteMsg}
         onConfirm={handleDelete}
         onCancel={() => setConfirmId(null)}
         loading={deleting}
@@ -417,8 +419,8 @@ export default function TeachersPage() {
       {/* Page Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:22, flexWrap:'wrap', gap:12 }}>
         <div>
-          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>Data Guru</h1>
-          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>Kelola data tenaga pengajar</p>
+          <h1 style={{ fontSize:22, fontWeight:800, color:'#1e293b', margin:0 }}>{t.teachers.title}</h1>
+          <p style={{ fontSize:13, color:'#64748b', margin:'4px 0 0' }}>{t.teachers.subtitle}</p>
         </div>
         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
           {/* Import CSV */}
@@ -451,7 +453,7 @@ export default function TeachersPage() {
               style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 18px', borderRadius:10, border:'none',
                 background:'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Tambah Guru
+              {t.teachers.addBtn}
             </button>
           )}
         </div>
@@ -463,7 +465,7 @@ export default function TeachersPage() {
       {/* Form Tambah / Edit */}
       {showForm && (
         <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:16, padding:'24px 28px', marginBottom:24, boxShadow:'0 4px 24px rgba(30,82,212,0.07)' }}>
-          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId !== null ? '✏️ Edit Data Guru' : '➕ Tambah Guru Baru'}</h2>
+          <h2 style={{ fontSize:16, fontWeight:700, color:'#1e293b', marginBottom:20, marginTop:0 }}>{editId !== null ? t.teachers.editTitle : t.teachers.addTitle}</h2>
           <form onSubmit={handleSubmit}>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))', gap:'16px 20px' }}>
               <div>
@@ -511,9 +513,9 @@ export default function TeachersPage() {
             </div>
             <div style={{ display:'flex', gap:10, marginTop:20 }}>
               <button type="submit" disabled={saving} style={{ padding:'9px 22px', borderRadius:9, border:'none', background: saving ? '#94a3b8':'linear-gradient(135deg,#1d4ed8,#0ea5e9)', color:'#fff', fontWeight:700, fontSize:13, cursor: saving ? 'not-allowed':'pointer' }}>
-                {saving ? 'Menyimpan...' : (editId !== null ? 'Simpan Perubahan' : 'Simpan')}
+                {saving ? t.teachers.saving : (editId !== null ? t.teachers.saveChanges : t.teachers.save)}
               </button>
-              <button type="button" onClick={handleCancel} style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>Batal</button>
+              <button type="button" onClick={handleCancel} style={{ padding:'9px 18px', borderRadius:9, border:'1px solid #e2e8f0', background:'#f8faff', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer' }}>{t.teachers.cancel}</button>
             </div>
           </form>
         </div>
@@ -543,44 +545,44 @@ export default function TeachersPage() {
       {/* Table */}
       <div style={{ background:'#fff', border:'1px solid #e5e7eb', borderRadius:14, overflow:'auto' }}>
         {loading ? (
-          <div style={{ padding:'40px 16px', textAlign:'center', color:'#94a3b8', fontSize:14 }}>⏳ Memuat data guru...</div>
+          <div style={{ padding:'40px 16px', textAlign:'center', color:'#94a3b8', fontSize:14 }}>{t.teachers.loading}</div>
         ) : (
           <table style={{ width:'100%', borderCollapse:'collapse', minWidth:900 }}>
             <thead>
               <tr style={{ background:'#f8faff' }}>
-                {['#', 'NIP', 'Nama Guru', 'No. Telepon', 'Agama', 'Jenis Kelamin', 'Alamat', 'Status', 'Aksi'].map(h => (
+                {[t.teachers.colNo, t.teachers.colNIP, t.teachers.colName, t.teachers.colPhone, 'Agama', t.teachers.colGender, t.teachers.colAddress, t.teachers.colStatus, t.teachers.colAction].map(h => (
                   <th key={h} style={{ padding:'12px 14px', textAlign:'left', fontSize:11, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:0.5, whiteSpace:'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={9} style={{ padding:'30px 16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>{teachers.length === 0 ? 'Belum ada data guru.' : 'Tidak ada data guru yang ditemukan.'}</td></tr>
-              ) : filtered.map((t, i) => (
-                <tr key={t.id_guru} style={{ borderTop:'1px solid #f1f5f9' }}
+                <tr><td colSpan={9} style={{ padding:'30px 16px', textAlign:'center', color:'#94a3b8', fontSize:13 }}>{teachers.length === 0 ? t.teachers.noData : t.teachers.noDataFilter}</td></tr>
+              ) : filtered.map((teacher, i) => (
+                <tr key={teacher.id_guru} style={{ borderTop:'1px solid #f1f5f9' }}
                   onMouseEnter={e => e.currentTarget.style.background='#f8faff'}
                   onMouseLeave={e => e.currentTarget.style.background='#fff'}>
                   <td style={{ padding:'12px 14px', fontSize:13, color:'#94a3b8' }}>{i+1}</td>
-                  <td style={{ padding:'12px 14px', fontSize:12, color:'#64748b', fontFamily:'monospace', whiteSpace:'nowrap' }}>{t.nip}</td>
+                  <td style={{ padding:'12px 14px', fontSize:12, color:'#64748b', fontFamily:'monospace', whiteSpace:'nowrap' }}>{teacher.nip}</td>
                   <td style={{ padding:'12px 14px' }}>
                     <div style={{ display:'flex', alignItems:'center', gap:9 }}>
-                      <div style={{ width:30, height:30, borderRadius:'50%', background: t.jenis_kelamin === 'Perempuan' ? 'linear-gradient(135deg,#ec4899,#f472b6)':'linear-gradient(135deg,#6366f1,#1d4ed8)', display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:700, fontSize:11, flexShrink:0 }}>
-                        {(t.nama_guru||'?')[0]}
+                      <div style={{ width:30, height:30, borderRadius:'50%', background: teacher.jenis_kelamin === 'Perempuan' ? 'linear-gradient(135deg,#ec4899,#f472b6)':'linear-gradient(135deg,#6366f1,#1d4ed8)', display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:700, fontSize:11, flexShrink:0 }}>
+                        {(teacher.nama_guru||'?')[0]}
                       </div>
-                      <span style={{ fontSize:13, fontWeight:600, color:'#1e293b', whiteSpace:'nowrap' }}>{t.nama_guru}</span>
+                      <span style={{ fontSize:13, fontWeight:600, color:'#1e293b', whiteSpace:'nowrap' }}>{teacher.nama_guru}</span>
                     </div>
                   </td>
-                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', whiteSpace:'nowrap' }}>{t.no_telepon}</td>
-                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', whiteSpace:'nowrap' }}>{t.agama}</td>
-                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', whiteSpace:'nowrap' }}>{t.jenis_kelamin === 'Perempuan' ? '♀' : '♂'} {t.jenis_kelamin}</td>
-                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', maxWidth:180, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }} title={t.alamat}>{t.alamat}</td>
+                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', whiteSpace:'nowrap' }}>{teacher.no_telepon}</td>
+                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', whiteSpace:'nowrap' }}>{teacher.agama}</td>
+                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', whiteSpace:'nowrap' }}>{teacher.jenis_kelamin === 'Perempuan' ? '♀' : '♂'} {teacher.jenis_kelamin}</td>
+                  <td style={{ padding:'12px 14px', fontSize:13, color:'#475569', maxWidth:180, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }} title={teacher.alamat}>{teacher.alamat}</td>
                   <td style={{ padding:'12px 14px' }}>
-                    <span style={{ fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:20, background: t.status==='Aktif' ? '#f0fdf4':'#fef2f2', color: t.status==='Aktif' ? '#16a34a':'#dc2626', whiteSpace:'nowrap' }}>{t.status}</span>
+                    <span style={{ fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:20, background: teacher.status==='Aktif' ? '#f0fdf4':'#fef2f2', color: teacher.status==='Aktif' ? '#16a34a':'#dc2626', whiteSpace:'nowrap' }}>{teacher.status}</span>
                   </td>
                   <td style={{ padding:'12px 14px' }}>
                     <div style={{ display:'flex', gap:6 }}>
-                      <button onClick={() => handleEdit(t)} style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer', whiteSpace:'nowrap' }}>Edit</button>
-                      <button onClick={() => setConfirmId(t.id_guru)} style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer', whiteSpace:'nowrap' }}>Hapus</button>
+                      <button onClick={() => handleEdit(teacher)} style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #dbeafe', background:'#eff6ff', color:'#1d4ed8', fontSize:11, fontWeight:600, cursor:'pointer', whiteSpace:'nowrap' }}>{t.teachers.edit}</button>
+                      <button onClick={() => setConfirmId(teacher.id_guru)} style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer', whiteSpace:'nowrap' }}>{t.teachers.delete}</button>
                     </div>
                   </td>
                 </tr>
