@@ -6,96 +6,96 @@ const extras = [
     name: 'Sepak Bola & Futsal',
     category: 'Olahraga',
     color: '#16a34a',
-    gradient: 'linear-gradient(135deg, #14532d, #16a34a)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #dcfce7, #16a34a)',
+    image: 'https://smabudiutomoperak.sch.id/wp-content/uploads/2022/09/SMA-BUDI-UTOMO-12.jpg',
   },
   {
     icon: '🏀',
     name: 'Basket',
     category: 'Olahraga',
     color: '#ea580c',
-    gradient: 'linear-gradient(135deg, #7c2d12, #ea580c)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #ffedd5, #ea580c)',
+    image: 'https://e24xk2j27i8.exactdn.com/wp-content/uploads/2024/02/WhatsApp-Image-2024-02-08-at-19.28.05.jpeg?strip=all&w=640',
   },
   {
     icon: '🎭',
     name: 'Seni Tari Bali',
     category: 'Seni Budaya',
     color: '#7c3aed',
-    gradient: 'linear-gradient(135deg, #3b0764, #7c3aed)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #f5f3ff, #7c3aed)',
+    image: 'https://akcdn.detik.net.id/community/media/visual/2022/10/29/tari-penyembrana.jpeg?w=500&q=90',
   },
   {
     icon: '🎸',
     name: 'Band & Musik',
     category: 'Seni',
     color: '#db2777',
-    gradient: 'linear-gradient(135deg, #831843, #db2777)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #fdf2f8, #db2777)',
+    image: 'https://upload.wikimedia.org/wikipedia/commons/9/9d/Ruang_Musik_SMA_Islam_Al_Azhar_14_Semarang.jpg',
   },
   {
     icon: '🔬',
     name: 'KIR (Ilmiah)',
     category: 'Akademik',
     color: '#0284c7',
-    gradient: 'linear-gradient(135deg, #0c4a6e, #0284c7)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #f0f9ff, #0284c7)',
+    image: 'https://sma3jogja.sch.id/wp-content/uploads/2020/05/KIRPAD_1.jpeg',
   },
   {
     icon: '💻',
     name: 'Coding & Teknologi',
     category: 'Teknologi',
     color: '#0369a1',
-    gradient: 'linear-gradient(135deg, #082f49, #0369a1)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #f0f9ff, #0369a1)',
+    image: 'https://static.promediateknologi.id/crop/0x0:0x0/0x0/webp/photo/p2/236/2025/07/04/13-2858749774.jpg ',
   },
   {
     icon: '📸',
     name: 'Fotografi & Film',
     category: 'Kreatif',
     color: '#c2410c',
-    gradient: 'linear-gradient(135deg, #431407, #c2410c)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #fff7ed, #c2410c)',
+    image: 'https://jsp.co.id/wp-content/uploads/2018/07/cari-pengajar-ekskul-fotografi.jpg',
   },
   {
     icon: '🎤',
     name: 'Debat & Public Speaking',
     category: 'Akademik',
     color: '#1d4ed8',
-    gradient: 'linear-gradient(135deg, #1e1b4b, #1d4ed8)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #eff6ff, #1d4ed8)',
+    image: 'https://sman2kuningan.sch.id/wp-content/uploads/2020/04/20200430_122551.jpeg',
   },
   {
     icon: '🌿',
     name: 'Pramuka',
     category: 'Kepramukaan',
     color: '#b45309',
-    gradient: 'linear-gradient(135deg, #451a03, #b45309)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #fef3c7, #b45309)',
+    image: 'https://pramukajakarta.id/wp-content/uploads/2025/07/WhatsApp-Image-2025-07-18-at-11.26.14.jpeg',
   },
   {
     icon: '🩺',
     name: 'PMR',
     category: 'Sosial',
     color: '#dc2626',
-    gradient: 'linear-gradient(135deg, #450a0a, #dc2626)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #fef2f2, #dc2626)',
+    image: 'https://smabudiutomoperak.sch.id/wp-content/uploads/2023/04/WhatsApp-Image-2023-04-01-at-10.59.101.jpeg',
   },
   {
     icon: '🎨',
     name: 'Melukis & Desain',
     category: 'Seni',
     color: '#9333ea',
-    gradient: 'linear-gradient(135deg, #3b0764, #9333ea)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #faf5ff, #9333ea)',
+    image: 'https://smabudiutomoperak.sch.id/wp-content/uploads/2024/01/SMA-BUDI-UTOMO-GADINGMANGU.jpg',
   },
   {
     icon: '♟️',
-    name: 'Catur & Matematika',
+    name: 'Matematika',
     category: 'Akademik',
     color: '#475569',
-    gradient: 'linear-gradient(135deg, #0f172a, #475569)',
-    image: '',
+    gradient: 'linear-gradient(135deg, #f8fafc, #475569)',
+    image: 'https://smpn2tuban.sch.id/wp-content/uploads/2023/10/IMG20231108135909-1536x1152.jpg',
   },
 ];
 
@@ -127,7 +127,7 @@ export default function Extracurricular() {
 
         .ekstra-section {
           font-family: 'DM Sans', sans-serif;
-          background: #0a0f1e;
+          background: #ffffff;
           padding: 96px 0;
           position: relative;
           overflow: hidden;
@@ -140,27 +140,8 @@ export default function Extracurricular() {
           left: -200px;
           width: 600px;
           height: 600px;
-          background: radial-gradient(circle, rgba(29,78,216,0.15) 0%, transparent 70%);
+          background: radial-gradient(circle, rgba(59,130,246,0.05) 0%, transparent 70%);
           pointer-events: none;
-        }
-
-        .ekstra-section::after {
-          content: '';
-          position: absolute;
-          bottom: -200px;
-          right: -100px;
-          width: 500px;
-          height: 500px;
-          background: radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 70%);
-          pointer-events: none;
-        }
-
-        .noise-overlay {
-          position: absolute;
-          inset: 0;
-          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
-          pointer-events: none;
-          opacity: 0.4;
         }
 
         .ekstra-container {
@@ -177,12 +158,12 @@ export default function Extracurricular() {
           gap: 8px;
           padding: 6px 16px;
           border-radius: 100px;
-          background: rgba(29,78,216,0.15);
-          border: 1px solid rgba(29,78,216,0.35);
-          color: #93c5fd;
+          background: #eff6ff;
+          border: 1px solid #bfdbfe;
+          color: #1d4ed8;
           font-size: 12px;
-          font-weight: 600;
-          letter-spacing: 2px;
+          font-weight: 700;
+          letter-spacing: 1px;
           text-transform: uppercase;
           margin-bottom: 20px;
         }
@@ -192,26 +173,20 @@ export default function Extracurricular() {
           height: 6px;
           border-radius: 50%;
           background: #3b82f6;
-          box-shadow: 0 0 8px #3b82f6;
-          animation: pulse-dot 2s infinite;
-        }
-
-        @keyframes pulse-dot {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.6; transform: scale(0.8); }
+          box-shadow: 0 0 8px rgba(59,130,246,0.5);
         }
 
         .ekstra-title {
           font-family: 'Playfair Display', serif;
           font-size: clamp(2.2rem, 5vw, 3.8rem);
           font-weight: 900;
-          color: #f1f5f9;
+          color: #0f172a;
           line-height: 1.1;
           margin-bottom: 16px;
         }
 
         .ekstra-title span {
-          background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
+          background: linear-gradient(135deg, #2563eb, #7c3aed, #db2777);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
@@ -219,7 +194,7 @@ export default function Extracurricular() {
 
         .ekstra-subtitle {
           color: #64748b;
-          font-size: 15px;
+          font-size: 16px;
           max-width: 520px;
           line-height: 1.7;
           margin-bottom: 40px;
@@ -228,81 +203,82 @@ export default function Extracurricular() {
         .ekstra-stat {
           display: inline-flex;
           align-items: center;
-          gap: 10px;
-          padding: 10px 20px;
-          border-radius: 12px;
-          background: rgba(255,255,255,0.03);
-          border: 1px solid rgba(255,255,255,0.08);
+          gap: 12px;
+          padding: 12px 24px;
+          border-radius: 16px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
           margin-bottom: 48px;
         }
 
         .ekstra-stat-num {
           font-family: 'Playfair Display', serif;
-          font-size: 2rem;
+          font-size: 2.2rem;
           font-weight: 900;
-          color: #60a5fa;
+          color: #1d4ed8;
         }
 
         .ekstra-stat-label {
-          color: #94a3b8;
+          color: #475569;
           font-size: 13px;
-          font-weight: 500;
-          line-height: 1.4;
+          font-weight: 600;
+          line-height: 1.3;
         }
 
         .filter-bar {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
+          gap: 10px;
           margin-bottom: 40px;
         }
 
         .filter-btn {
-          padding: 7px 16px;
+          padding: 8px 18px;
           border-radius: 100px;
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 600;
           cursor: pointer;
           transition: all 0.25s ease;
-          border: 1px solid rgba(255,255,255,0.1);
-          background: rgba(255,255,255,0.04);
-          color: #94a3b8;
-          letter-spacing: 0.5px;
+          border: 1px solid #e2e8f0;
+          background: #ffffff;
+          color: #64748b;
         }
 
         .filter-btn:hover {
-          background: rgba(255,255,255,0.08);
-          color: #e2e8f0;
-          transform: translateY(-1px);
+          background: #f1f5f9;
+          color: #1e293b;
+          border-color: #cbd5e1;
         }
 
         .filter-btn.active {
           background: #1d4ed8;
           border-color: #1d4ed8;
           color: #fff;
-          box-shadow: 0 4px 20px rgba(29,78,216,0.4);
+          box-shadow: 0 4px 15px rgba(29,78,216,0.2);
         }
 
         .ekstra-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-          gap: 20px;
+          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+          gap: 24px;
         }
 
         .ekstra-card {
           position: relative;
-          border-radius: 20px;
+          border-radius: 24px;
           overflow: hidden;
           cursor: pointer;
-          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
-          aspect-ratio: 3/4;
-          border: 1px solid rgba(255,255,255,0.07);
+          transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          aspect-ratio: 4/5;
+          border: 1px solid #f1f5f9;
+          background: #f8fafc; /* Fallback background */
+          box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
         }
 
         .ekstra-card:hover {
-          transform: translateY(-10px) scale(1.02);
-          box-shadow: 0 30px 60px rgba(0,0,0,0.5);
-          border-color: rgba(255,255,255,0.15);
+          transform: translateY(-12px);
+          box-shadow: 0 25px 50px -12px rgba(0,0,0,0.08);
+          border-color: #e2e8f0;
         }
 
         .card-image {
@@ -310,23 +286,28 @@ export default function Extracurricular() {
           height: 100%;
           object-fit: cover;
           display: block;
-          transition: transform 0.6s ease, filter 0.4s ease;
-          filter: brightness(0.45) saturate(1.1);
+          position: absolute; /* Pindah ke absolute agar di belakang */
+          inset: 0;
+          z-index: 0;
+          transition: transform 0.6s ease;
+          opacity: 1; /* Kita buat opacity 1 supaya fotonya muncul jelas */
         }
 
         .ekstra-card:hover .card-image {
-          transform: scale(1.08);
-          filter: brightness(0.35) saturate(1.3);
+          transform: scale(1.1);
         }
 
         .card-gradient-overlay {
           position: absolute;
           inset: 0;
-          transition: opacity 0.4s ease;
+          /* Gradasi putih di bawah agar teks tetap terbaca jelas */
+          background: linear-gradient(to top, rgba(255,255,255,1) 20%, rgba(255,255,255,0.4) 60%, transparent 100%);
+          z-index: 1;
+          transition: all 0.4s ease;
         }
 
         .ekstra-card:hover .card-gradient-overlay {
-          opacity: 0.7;
+            background: linear-gradient(to top, rgba(255,255,255,1) 30%, rgba(255,255,255,0.2) 100%);
         }
 
         .card-content {
@@ -335,131 +316,100 @@ export default function Extracurricular() {
           display: flex;
           flex-direction: column;
           justify-content: flex-end;
-          padding: 20px;
+          padding: 24px;
+          z-index: 2;
         }
 
         .card-top {
           position: absolute;
-          top: 16px;
-          right: 16px;
+          top: 20px;
+          right: 20px;
+          z-index: 2;
         }
 
         .card-category-pill {
-          padding: 4px 12px;
-          border-radius: 100px;
+          padding: 5px 12px;
+          border-radius: 8px;
           font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 1px;
+          font-weight: 800;
+          letter-spacing: 0.5px;
           text-transform: uppercase;
           color: #fff;
-          backdrop-filter: blur(8px);
-          border: 1px solid rgba(255,255,255,0.2);
         }
 
         .card-icon-wrap {
-          width: 48px;
-          height: 48px;
-          border-radius: 14px;
-          background: rgba(255,255,255,0.12);
-          backdrop-filter: blur(12px);
-          border: 1px solid rgba(255,255,255,0.2);
+          width: 52px;
+          height: 52px;
+          border-radius: 16px;
+          background: #fff;
+          border: 1px solid #f1f5f9;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 24px;
-          margin-bottom: 12px;
-          transition: transform 0.3s ease;
+          font-size: 26px;
+          margin-bottom: 16px;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.05);
         }
 
         .ekstra-card:hover .card-icon-wrap {
-          transform: scale(1.15) rotate(-5deg);
+          transform: scale(1.1) rotate(-8deg);
         }
 
         .card-name {
           font-family: 'Playfair Display', serif;
-          font-size: 17px;
-          font-weight: 700;
-          color: #fff;
-          line-height: 1.25;
-          text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+          font-size: 19px;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.2;
         }
 
         .card-arrow {
-          display: inline-flex;
+          display: flex;
           align-items: center;
-          gap: 4px;
-          margin-top: 8px;
+          gap: 6px;
+          margin-top: 10px;
           font-size: 11px;
-          font-weight: 600;
-          color: rgba(255,255,255,0.5);
-          letter-spacing: 1px;
+          font-weight: 700;
+          color: #64748b;
           text-transform: uppercase;
           transition: all 0.3s ease;
-          opacity: 0;
-          transform: translateY(8px);
         }
 
         .ekstra-card:hover .card-arrow {
-          opacity: 1;
-          transform: translateY(0);
-          color: rgba(255,255,255,0.8);
+          color: #1d4ed8;
+          gap: 10px;
         }
 
         .ekstra-footer {
           margin-top: 64px;
-          padding-top: 40px;
-          border-top: 1px solid rgba(255,255,255,0.06);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: gap;
-          gap: 20px;
+          padding: 32px;
+          border-radius: 24px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          text-align: center;
         }
 
         .footer-text {
-          color: #475569;
-          font-size: 13px;
+          color: #64748b;
+          font-size: 14px;
+          margin: 0;
         }
 
         .footer-text strong {
-          color: #94a3b8;
-        }
-
-        .cta-btn {
-          padding: 12px 28px;
-          border-radius: 100px;
-          background: linear-gradient(135deg, #1d4ed8, #7c3aed);
-          color: #fff;
-          font-size: 13px;
-          font-weight: 600;
-          border: none;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          box-shadow: 0 4px 24px rgba(29,78,216,0.35);
-          letter-spacing: 0.5px;
-        }
-
-        .cta-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 32px rgba(29,78,216,0.5);
+          color: #1d4ed8;
         }
 
         @media (max-width: 640px) {
           .ekstra-grid {
             grid-template-columns: repeat(2, 1fr);
-          }
-          .ekstra-footer {
-            flex-direction: column;
-            text-align: center;
+            gap: 16px;
           }
         }
       `}</style>
 
       <section id="ekstrakurikuler" className="ekstra-section">
-        <div className="noise-overlay" />
-
         <div className="ekstra-container">
-          {/* Header */}
           <div style={{ textAlign: 'left', maxWidth: 680 }}>
             <div className="ekstra-badge">
               <span className="ekstra-badge-dot" />
@@ -482,7 +432,6 @@ export default function Extracurricular() {
             </div>
           </div>
 
-          {/* Filter */}
           <div className="filter-bar">
             {allCategories.map(cat => (
               <button
@@ -495,7 +444,6 @@ export default function Extracurricular() {
             ))}
           </div>
 
-          {/* Grid */}
           <div className="ekstra-grid">
             {filtered.map((item, i) => (
               <div
@@ -503,33 +451,31 @@ export default function Extracurricular() {
                 className="ekstra-card"
                 onMouseEnter={() => setHoveredIndex(i)}
                 onMouseLeave={() => setHoveredIndex(null)}
-                style={{ animationDelay: `${i * 0.05}s` }}
               >
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="card-image"
-                  loading="lazy"
-                />
+                {/* Image Section */}
+                {item.image && (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="card-image"
+                    loading="lazy"
+                  />
+                )}
 
-                <div
-                  className="card-gradient-overlay"
-                  style={{ background: `linear-gradient(to top, ${item.color}ee 0%, ${item.color}44 40%, transparent 70%)` }}
-                />
+                {/* Overlay Gradasi */}
+                <div className="card-gradient-overlay" />
 
-                {/* Category top-right */}
                 <div className="card-top">
                   <span
                     className="card-category-pill"
-                    style={{ background: `${item.color}99` }}
+                    style={{ background: item.color }}
                   >
                     {item.category}
                   </span>
                 </div>
 
-                {/* Bottom content */}
                 <div className="card-content">
-                  <div className="card-icon-wrap">{item.icon}</div>
+                  <div className="card-icon-wrap" style={{ color: item.color }}>{item.icon}</div>
                   <div className="card-name">{item.name}</div>
                   <div className="card-arrow">
                     Selengkapnya →
@@ -539,7 +485,6 @@ export default function Extracurricular() {
             ))}
           </div>
 
-          {/* Footer */}
           <div className="ekstra-footer">
             <p className="footer-text">
               Daftarkan dirimu sekarang — <strong>pendaftaran dibuka setiap awal semester.</strong>

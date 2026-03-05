@@ -7,6 +7,7 @@ const achievements = [
     title: 'Juara 1 Olimpiade Sains Nasional Bidang Matematika',
     excerpt: 'PAYANGAN – SMAN 1 Payangan kembali menorehkan prestasi membanggakan di bidang akademik. Siswa berbakat berhasil meraih Juara 1 Olimpiade Sains Nasional bidang Matematika tingkat Kabupaten Gianyar.',
     icon: '🥇',
+    image: 'https://jatengprov.go.id/wp-content/uploads/2018/02/Juara-Sains-Thailand-Asal-Lasem.jpg', // GANTI DENGAN FOTO ASLI
     level: 'Nasional',
     avatarInitial: 'O',
     author: 'OSN Team',
@@ -26,6 +27,7 @@ const achievements = [
     title: 'Juara 2 Lomba Debat Bahasa Inggris Tingkat Provinsi Bali',
     excerpt: 'PAYANGAN – SMAN 1 Payangan kembali menunjukkan kemampuannya di arena debat. Tim debat Bahasa Inggris SMAN 1 Payangan berhasil meraih prestasi gemilang sebagai Juara 2 tingkat Provinsi Bali.',
     icon: '🥈',
+    image: 'https://law.ugm.ac.id/wp-content/uploads/sites/9/2022/11/WhatsApp-Image-2022-11-09-at-14.44.12.jpeg', // GANTI DENGAN FOTO ASLI
     level: 'Provinsi',
     avatarInitial: 'D',
     author: 'Debat Team',
@@ -45,6 +47,7 @@ const achievements = [
     title: 'Juara 1 FLS2N Seni Tari Tradisional, Harumkan Nama SMAN 1 Payangan',
     excerpt: 'PAYANGAN – Prestasi membanggakan kembali dipersembahkan oleh para siswa berbakat SMAN 1 Payangan di bidang seni budaya. Tim seni tari tradisional berhasil meraih Juara 1 di ajang FLS2N tingkat Nasional.',
     icon: '🥇',
+    image: 'https://dindik.babelprov.go.id/sites/default/files/styles/galleryformatter_slide/public/images/berita/FLS2N%20SD.1.jpg?itok=4vmd8bze', // GANTI DENGAN FOTO ASLI
     level: 'Nasional',
     avatarInitial: 'T',
     author: 'FLS2N Team',
@@ -64,6 +67,7 @@ const achievements = [
     title: 'Juara 1 Futsal Pelajar Tingkat Kabupaten Gianyar',
     excerpt: 'PAYANGAN – SMAN 1 Payangan kembali dibuat bangga oleh torehan prestasi luar biasa dari tim futsal pelajarnya. Tim futsal SMAN 1 Payangan berhasil meraih gelar juara di tingkat Kabupaten Gianyar.',
     icon: '⚽',
+    image: 'https://fai.uad.ac.id/wp-content/uploads/2023/11/FUTSAL-FAI-JUARA-1-PADA-TOURNAMENT-FUTSAL-CFC-2023-frame-photo-2-1030x686.png', // GANTI DENGAN FOTO ASLI
     level: 'Kabupaten',
     avatarInitial: 'F',
     author: 'Futsal Team',
@@ -83,6 +87,7 @@ const achievements = [
     title: 'Penghargaan Sekolah Adiwiyata dari Kementerian Lingkungan Hidup',
     excerpt: 'PAYANGAN – SMAN 1 Payangan menerima Penghargaan Sekolah Adiwiyata tingkat Nasional dari Kementerian Lingkungan Hidup sebagai bentuk pengakuan atas komitmen sekolah terhadap lingkungan yang berkelanjutan.',
     icon: '🌿',
+    image: 'https://jatengprov.go.id/wp-content/uploads/2025/12/IMG-20251211-WA0150.jpg', // GANTI DENGAN FOTO ASLI
     level: 'Nasional',
     avatarInitial: 'A',
     author: 'Adiwiyata Team',
@@ -102,6 +107,7 @@ const achievements = [
     title: 'Borong Prestasi, Tim KIR Raih Juara 1 Karya Ilmiah Remaja Provinsi Bali',
     excerpt: 'PAYANGAN – SMAN 1 Payangan kembali mencatat tinta emas di dunia ilmiah. Tim Karya Ilmiah Remaja (KIR) SMAN 1 Payangan berhasil meraih Juara 1 tingkat Provinsi Bali di bidang Teknologi.',
     icon: '🏆',
+    image: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiqO5CMDtSoHIk045LHlOF1r0B5Sukta0owrSIlFFUMB8BMy1edL4iSMhJLl6fS4d7jptG_8RWrxM23Si8nqlakAFNFMrwBv0A13plhRf668sJj2IjE9Gc5nNOq1bMlaxMPyXWwZmm2kXM/s1600/IMG_20170206_074429.jpg', // GANTI DENGAN FOTO ASLI
     level: 'Provinsi',
     avatarInitial: 'K',
     author: 'KIR Team',
@@ -181,7 +187,7 @@ function DetailModal({ ach, idx, onClose }) {
           boxShadow: '0 32px 80px rgba(0,0,0,0.3)',
         }}
       >
-        {/* Banner */}
+        {/* Banner with Image */}
         <div style={{
           height: 250,
           background: bannerGrad,
@@ -190,9 +196,13 @@ function DetailModal({ ach, idx, onClose }) {
           overflow: 'hidden',
           flexShrink: 0,
         }}>
-          <div style={{ position: 'absolute', top: -40, right: -40, width: 200, height: 200, borderRadius: '50%', background: 'rgba(255,255,255,0.07)' }} />
-          <div style={{ position: 'absolute', bottom: -30, left: -30, width: 150, height: 150, borderRadius: '50%', background: 'rgba(255,255,255,0.07)' }} />
-          <div style={{ position: 'absolute', top: 60, left: -20, width: 80, height: 80, borderRadius: '50%', background: 'rgba(255,255,255,0.05)' }} />
+          {/* Background Image with Overlay */}
+          <img
+            src={ach.image}
+            alt={ach.title}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.3)' }} />
 
           {/* Top bar */}
           <div style={{
@@ -200,13 +210,11 @@ function DetailModal({ ach, idx, onClose }) {
             padding: '12px 18px',
             background: 'rgba(255,255,255,0.13)',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            backdropFilter: 'blur(4px)',
           }}>
             <span style={{ color: '#fff', fontWeight: 700, fontSize: 13, letterSpacing: 1 }}>🎉 SELAMAT &amp; SUKSES</span>
             <span style={{ padding: '3px 12px', borderRadius: 999, background: lc.bg, color: lc.color, border: `1px solid ${lc.border}`, fontSize: 11, fontWeight: 700 }}>{ach.level}</span>
           </div>
-
-          {/* Big icon */}
-          <div style={{ fontSize: 88, filter: 'drop-shadow(0 8px 20px rgba(0,0,0,0.35))', zIndex: 1, userSelect: 'none' }}>{ach.icon}</div>
 
           {/* Year badge */}
           <div style={{
@@ -241,7 +249,6 @@ function DetailModal({ ach, idx, onClose }) {
 
         {/* Article Body */}
         <div style={{ padding: '36px 28px 28px' }}>
-          {/* Meta breadcrumb */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, color: '#94a3b8' }}>{ach.date}</span>
             <span style={{ color: '#d1d5db', fontSize: 10 }}>•</span>
@@ -250,13 +257,11 @@ function DetailModal({ ach, idx, onClose }) {
             <span style={{ fontSize: 12, color: '#64748b' }}>By {ach.author}</span>
           </div>
 
-          {/* Title */}
           <h2 style={{
             fontWeight: 800, fontSize: 21, color: '#0f172a',
             margin: '0 0 22px', lineHeight: 1.4,
           }}>{ach.title}</h2>
 
-          {/* Lead with left accent */}
           <div style={{
             borderLeft: '4px solid #1d4ed8',
             paddingLeft: 16, marginBottom: 18,
@@ -268,19 +273,16 @@ function DetailModal({ ach, idx, onClose }) {
             </p>
           </div>
 
-          {/* Body */}
           <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.8, margin: '0 0 16px' }}>
             {ach.detail.body}
           </p>
 
-          {/* Members list */}
           <ul style={{ paddingLeft: 22, margin: '0 0 22px', lineHeight: 2.1 }}>
             {ach.detail.members.map((m, i) => (
               <li key={i} style={{ color: '#1d4ed8', fontWeight: 600, fontSize: 14 }}>{m}</li>
             ))}
           </ul>
 
-          {/* Quote block */}
           <blockquote style={{
             margin: '0 0 22px',
             padding: '18px 22px',
@@ -297,12 +299,10 @@ function DetailModal({ ach, idx, onClose }) {
             </p>
           </blockquote>
 
-          {/* Closing */}
           <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.8, margin: '0 0 20px' }}>
             {ach.detail.closing}
           </p>
 
-          {/* Tagline banner */}
           <div style={{
             textAlign: 'center', padding: '14px 16px',
             background: '#eff6ff',
@@ -314,7 +314,6 @@ function DetailModal({ ach, idx, onClose }) {
             {ach.detail.tagline}
           </div>
 
-          {/* Footer */}
           <div style={{
             borderTop: '1px solid #f1f5f9', marginTop: 24, paddingTop: 14,
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -342,7 +341,6 @@ export default function Achievements() {
       )}
 
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
-        {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 48 }}>
           <div style={{
             display: 'inline-flex', alignItems: 'center', gap: 8,
@@ -364,7 +362,6 @@ export default function Achievements() {
           </p>
         </div>
 
-        {/* Cards Grid */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
@@ -394,15 +391,19 @@ export default function Achievements() {
                   e.currentTarget.style.transform = 'translateY(0)';
                 }}
               >
-                {/* Banner */}
+                {/* Banner with Image */}
                 <div style={{
                   height: 200,
-                  background: cardBannerColors[i % cardBannerColors.length],
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
                   position: 'relative', overflow: 'hidden',
                 }}>
-                  <div style={{ position: 'absolute', top: -30, right: -30, width: 140, height: 140, borderRadius: '50%', background: 'rgba(255,255,255,0.07)' }} />
-                  <div style={{ position: 'absolute', bottom: -20, left: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.07)' }} />
+                  {/* Foto Image */}
+                  <img
+                    src={ach.image}
+                    alt={ach.title}
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.2)' }} />
+
                   <div style={{
                     position: 'absolute', top: 0, left: 0, right: 0,
                     padding: '10px 14px', background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(4px)',
@@ -411,7 +412,6 @@ export default function Achievements() {
                     <span style={{ color: '#fff', fontWeight: 700, fontSize: 13, letterSpacing: 1 }}>🎉 SELAMAT &amp; SUKSES</span>
                     <span style={{ padding: '2px 10px', borderRadius: 999, background: lc.bg, color: lc.color, border: `1px solid ${lc.border}`, fontSize: 11, fontWeight: 700 }}>{ach.level}</span>
                   </div>
-                  <div style={{ fontSize: 64, filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.3))', zIndex: 1, userSelect: 'none' }}>{ach.icon}</div>
                   <div style={{ position: 'absolute', bottom: 12, right: 14, background: 'rgba(0,0,0,0.35)', color: '#fff', borderRadius: 6, padding: '3px 10px', fontSize: 12, fontWeight: 600 }}>{ach.year}</div>
                   <div style={{
                     position: 'absolute', bottom: -18, left: 18,
@@ -422,7 +422,6 @@ export default function Achievements() {
                   }}>{ach.avatarInitial}</div>
                 </div>
 
-                {/* Body */}
                 <div style={{ padding: '28px 20px 16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                   <h3
                     onClick={() => setModalIdx(i)}
@@ -464,7 +463,6 @@ export default function Achievements() {
                   </button>
                 </div>
 
-                {/* Footer */}
                 <div style={{
                   borderTop: '1px solid #f1f5f9', padding: '10px 20px',
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -475,21 +473,6 @@ export default function Achievements() {
               </div>
             );
           })}
-        </div>
-
-        {/* Bottom Stats */}
-        <div style={{ marginTop: 48, textAlign: 'center' }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 16,
-            padding: '18px 32px', borderRadius: 16,
-            background: '#eff6ff', border: '1px solid #bfdbfe',
-          }}>
-            <span style={{ fontSize: 36 }}>🏅</span>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 16, color: '#1e3a8a' }}>200+ Prestasi dalam 5 Tahun Terakhir</div>
-              <div style={{ fontSize: 13, color: '#64748b' }}>Tingkat Kabupaten, Provinsi, dan Nasional</div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
