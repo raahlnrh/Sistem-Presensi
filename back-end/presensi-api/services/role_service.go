@@ -28,3 +28,9 @@ func UpdateRole(id uint, data models.Role) error {
 func DeleteRole(id uint) error {
 	return config.DB.Delete(&models.Role{}, id).Error
 }
+
+func GetRoleByName(name string) (models.Role, error) {
+	var role models.Role
+	err := config.DB.Where("LOWER(nama_role) = LOWER(?)", name).First(&role).Error
+	return role, err
+}

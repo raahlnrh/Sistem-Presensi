@@ -7,12 +7,25 @@ import (
 	"path/filepath"
 	"presensi-api/models"
 	"presensi-api/services"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
+
+// friendlySiswaError menerjemahkan error database menjadi pesan yang mudah dipahami
+func friendlySiswaError(err error) string {
+	msg := err.Error()
+	if strings.Contains(msg, "siswa_nisn_key") || strings.Contains(msg, "duplicate") && strings.Contains(msg, "nisn") {
+		return "NISN sudah terdaftar. Setiap siswa harus memiliki NISN yang berbeda."
+	}
+	if strings.Contains(msg, "duplicate key") {
+		return "Data sudah ada di sistem. Pastikan tidak ada data yang duplikat."
+	}
+	return "Terjadi kesalahan saat menyimpan data. Silakan coba lagi."
+}
 
 // parseSiswaForm membaca field form dari multipart/form-data
 func parseSiswaForm(c *gin.Context) models.Siswa {
@@ -23,16 +36,27 @@ func parseSiswaForm(c *gin.Context) models.Siswa {
 			idKelas = uint(parsed)
 		}
 	}
+	// Parse tanggal lahir
+	var tanggalLahir *time.Time
+	tglStr := strings.TrimSpace(c.PostForm("tanggal_lahir"))
+	if tglStr != "" {
+		if t, err := time.Parse("2006-01-02", tglStr); err == nil {
+			tanggalLahir = &t
+		}
+	}
+
 	return models.Siswa{
 		NISN:               strings.TrimSpace(c.PostForm("nisn")),
 		NamaSiswa:          strings.TrimSpace(c.PostForm("nama_siswa")),
 		NoOrangTua:         strings.TrimSpace(c.PostForm("no_orangtua")),
 		JenisKelamin:       strings.TrimSpace(c.PostForm("jenis_kelamin")),
 		TempatLahir:        strings.TrimSpace(c.PostForm("tempat_lahir")),
+		TanggalLahir:       tanggalLahir,
 		Alamat:             strings.TrimSpace(c.PostForm("alamat")),
 		NamaOrangTua:       strings.TrimSpace(c.PostForm("nama_orangtua")),
 		PekerjaanOrangTua:  strings.TrimSpace(c.PostForm("pekerjaan_orangtua")),
 		PendidikanOrangTua: strings.TrimSpace(c.PostForm("pendidikan_orangtua")),
+		Email:              strings.TrimSpace(c.PostForm("email")),
 		IDKelas:            idKelas,
 	}
 }
@@ -112,6 +136,19 @@ func CreateSiswa(c *gin.Context) {
 		return
 	}
 
+	// Validasi nomor telepon orang tua
+	if siswa.NoOrangTua != "" {
+		digitsOnly := regexp.MustCompile(`[^0-9]`).ReplaceAllString(siswa.NoOrangTua, "")
+		if digitsOnly != siswa.NoOrangTua {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor HP orang tua hanya boleh berisi angka"})
+			return
+		}
+		if len(digitsOnly) < 10 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor HP orang tua minimal 10 digit"})
+			return
+		}
+	}
+
 	// Handle upload foto
 	fotoName, uploadErr := handleFotoUpload(c, siswa.NamaSiswa, siswa.NISN)
 	if uploadErr != nil {
@@ -121,9 +158,22 @@ func CreateSiswa(c *gin.Context) {
 	siswa.FotoSiswa = fotoName
 
 	if err := services.CreateSiswa(siswa); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusConflict, gin.H{"error": friendlySiswaError(err)})
 		return
 	}
+
+	// Otomatis buat user untuk siswa (username & password = NISN)
+	siswaRole, roleErr := services.GetRoleByName("siswa")
+	if roleErr == nil {
+		user := models.User{
+			Username: siswa.NISN,
+			Email:    siswa.NISN + "@siswa.local",
+			Password: siswa.NISN,
+			RoleID:   siswaRole.IDRole,
+		}
+		_ = services.CreateUser(user)
+	}
+
 	c.JSON(http.StatusCreated, gin.H{"message": "Siswa berhasil ditambahkan"})
 }
 
@@ -148,6 +198,19 @@ func UpdateSiswa(c *gin.Context) {
 		return
 	}
 
+	// Validasi nomor telepon orang tua
+	if siswa.NoOrangTua != "" {
+		digitsOnly := regexp.MustCompile(`[^0-9]`).ReplaceAllString(siswa.NoOrangTua, "")
+		if digitsOnly != siswa.NoOrangTua {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor HP orang tua hanya boleh berisi angka"})
+			return
+		}
+		if len(digitsOnly) < 10 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor HP orang tua minimal 10 digit"})
+			return
+		}
+	}
+
 	// Handle upload foto baru
 	fotoName, uploadErr := handleFotoUpload(c, siswa.NamaSiswa, siswa.NISN)
 	if uploadErr != nil {
@@ -168,7 +231,7 @@ func UpdateSiswa(c *gin.Context) {
 	}
 
 	if err := services.UpdateSiswa(uint(id), siswa); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusConflict, gin.H{"error": friendlySiswaError(err)})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Siswa berhasil diupdate"})
@@ -188,5 +251,11 @@ func DeleteSiswa(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+
+	// Otomatis hapus user yang terkait dengan siswa (username = NISN)
+	if existErr == nil && existing.NISN != "" {
+		_ = services.DeleteUserByUsername(existing.NISN)
+	}
+
 	c.JSON(http.StatusOK, gin.H{"message": "Siswa berhasil dihapus"})
 }

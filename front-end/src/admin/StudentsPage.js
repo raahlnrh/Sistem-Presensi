@@ -19,6 +19,7 @@ const emptyForm = {
   nama_orangtua: '',
   pekerjaan_orangtua: '',
   pendidikan_orangtua: '',
+  email: '',
   id_kelas: '',
 };
 
@@ -111,7 +112,29 @@ export default function StudentsPage() {
     if (!form.tanggal_lahir) e.tanggal_lahir = 'Tanggal Lahir wajib diisi';
     if (!form.alamat.trim()) e.alamat = 'Alamat wajib diisi';
     if (!form.nama_orangtua.trim()) e.nama_orangtua = 'Nama Orang Tua wajib diisi';
+    if (form.no_orangtua.trim()) {
+      if (!/^\d+$/.test(form.no_orangtua.trim())) {
+        e.no_orangtua = 'Nomor HP hanya boleh berisi angka';
+      } else if (form.no_orangtua.trim().length < 10) {
+        e.no_orangtua = 'Nomor HP minimal 10 digit';
+      }
+    }
     return e;
+  };
+
+  // Menerjemahkan error dari server menjadi pesan yang mudah dipahami
+  const friendlyError = (msg) => {
+    if (!msg) return 'Terjadi kesalahan. Silakan coba lagi.';
+    if (msg.includes('siswa_nisn_key') || (msg.includes('duplicate') && msg.includes('nisn'))) {
+      return 'NISN sudah terdaftar. Setiap siswa harus memiliki NISN yang berbeda.';
+    }
+    if (msg.includes('duplicate key') || msg.includes('unique constraint')) {
+      return 'Data sudah ada di sistem. Pastikan tidak ada data yang duplikat.';
+    }
+    if (msg.includes('SQLSTATE') || msg.includes('pq:') || msg.includes('constraint')) {
+      return 'Terjadi kesalahan saat menyimpan data. Silakan coba lagi.';
+    }
+    return msg;
   };
 
   const showSuccessMsg = (msg) => {
@@ -132,6 +155,7 @@ export default function StudentsPage() {
     fd.append('nama_orangtua', form.nama_orangtua);
     fd.append('pekerjaan_orangtua', form.pekerjaan_orangtua);
     fd.append('pendidikan_orangtua', form.pendidikan_orangtua);
+    fd.append('email', form.email);
     fd.append('id_kelas', form.id_kelas ? String(form.id_kelas) : '0');
     if (form.fotoFile) {
       fd.append('foto_siswa', form.fotoFile);
@@ -155,7 +179,7 @@ export default function StudentsPage() {
       });
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.error || 'Gagal menyimpan data');
+        throw new Error(friendlyError(errData.error || 'Gagal menyimpan data'));
       }
       showSuccessMsg(editId !== null ? 'Data siswa berhasil diperbarui!' : 'Siswa berhasil ditambahkan!');
       setForm(emptyForm);
@@ -199,6 +223,7 @@ export default function StudentsPage() {
       nama_orangtua: s.nama_orangtua || '',
       pekerjaan_orangtua: s.pekerjaan_orangtua || '',
       pendidikan_orangtua: s.pendidikan_orangtua || '',
+      email: s.email || '',
       id_kelas: s.id_kelas ? String(s.id_kelas) : '',
     });
     // Tampilkan foto lama sebagai preview
@@ -239,19 +264,43 @@ export default function StudentsPage() {
       'No': i + 1,
       'NISN': s.nisn || '',
       'Nama Siswa': s.nama_siswa || '',
+      'Email': s.email || '',
       'Jenis Kelamin': s.jenis_kelamin || '',
       'Tempat Lahir': s.tempat_lahir || '',
       'Tanggal Lahir': s.tanggal_lahir ? s.tanggal_lahir.split('T')[0] : '',
       'Alamat': s.alamat || '',
+      'Kelas': kelasName(s.id_kelas),
       'Nama Orang Tua': s.nama_orangtua || '',
       'No. HP Orang Tua': s.no_orangtua || '',
       'Pekerjaan Orang Tua': s.pekerjaan_orangtua || '',
       'Pendidikan Orang Tua': s.pendidikan_orangtua || '',
-      'Kelas': kelasName(s.id_kelas),
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
+    if (rows.length === 0) {
+      rows.push({
+        'No': '', 'NISN': '', 'Nama Siswa': '', 'Email': '',
+        'Jenis Kelamin': '', 'Tempat Lahir': '', 'Tanggal Lahir': '',
+        'Alamat': '', 'Kelas': '', 'Nama Orang Tua': '',
+        'No. HP Orang Tua': '', 'Pekerjaan Orang Tua': '', 'Pendidikan Orang Tua': '',
+      });
+    }
+
     const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Data Siswa
+    const ws = XLSX.utils.json_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
+
+    // Sheet 2: Daftar Kelas (referensi untuk kolom Kelas)
+    const kelasRows = [
+      ['No', 'Nama Kelas (salin persis ke kolom "Kelas")'],
+      ...kelasList.map((k, i) => [
+        i + 1,
+        k.jenjang ? `${k.jenjang} - ${k.nama_kelas}` : k.nama_kelas,
+      ]),
+    ];
+    const wsKelas = XLSX.utils.aoa_to_sheet(kelasRows);
+    XLSX.utils.book_append_sheet(wb, wsKelas, 'Daftar Kelas');
+
     XLSX.writeFile(wb, `data_siswa_${new Date().toISOString().slice(0,10)}.xlsx`);
   };
 
@@ -274,6 +323,7 @@ export default function StudentsPage() {
         const fd = new FormData();
         fd.append('nisn', String(row['NISN'] || row['nisn'] || '').trim());
         fd.append('nama_siswa', String(row['Nama Siswa'] || row['nama_siswa'] || '').trim());
+        fd.append('email', String(row['Email'] || row['email'] || '').trim());
         fd.append('jenis_kelamin', String(row['Jenis Kelamin'] || 'Laki-laki').trim());
         fd.append('tempat_lahir', String(row['Tempat Lahir'] || '').trim());
         fd.append('tanggal_lahir', String(row['Tanggal Lahir'] || '').trim());
@@ -282,7 +332,18 @@ export default function StudentsPage() {
         fd.append('no_orangtua', String(row['No. HP Orang Tua'] || '').trim());
         fd.append('pekerjaan_orangtua', String(row['Pekerjaan Orang Tua'] || '').trim());
         fd.append('pendidikan_orangtua', String(row['Pendidikan Orang Tua'] || '').trim());
-        fd.append('id_kelas', '0');
+
+        // Cari id_kelas berdasarkan nama kelas dari Excel
+        const kelasStr = String(row['Kelas'] || '').trim();
+        let matchedKelasId = '0';
+        if (kelasStr) {
+          const found = kelasList.find(k => {
+            const fullName = k.jenjang ? `${k.jenjang} - ${k.nama_kelas}` : k.nama_kelas;
+            return fullName === kelasStr || k.nama_kelas === kelasStr;
+          });
+          if (found) matchedKelasId = String(found.id_kelas);
+        }
+        fd.append('id_kelas', matchedKelasId);
 
         if (!fd.get('nisn') || !fd.get('nama_siswa')) { failCount++; continue; }
         const res = await fetch(`${API_BASE}/siswa`, { method: 'POST', body: fd });
@@ -298,29 +359,12 @@ export default function StudentsPage() {
     }
   };
 
-  // ── DOWNLOAD TEMPLATE ─────────────────────────────────────────
-  const handleDownloadTemplate = () => {
-    const headers = [
-      'NISN', 'Nama Siswa', 'Jenis Kelamin', 'Tempat Lahir',
-      'Tanggal Lahir', 'Alamat', 'Nama Orang Tua', 'No. HP Orang Tua',
-      'Pekerjaan Orang Tua', 'Pendidikan Orang Tua',
-    ];
-    const example = [
-      '1234567890', 'Budi Santoso', 'Laki-laki', 'Bandung',
-      '2008-05-14', 'Jl. Merdeka No. 10', 'Slamet', '081234567890',
-      'Wiraswasta', 'SMA/SMK',
-    ];
-    const ws = XLSX.utils.aoa_to_sheet([headers, example]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Template');
-    XLSX.writeFile(wb, 'template_import_siswa.xlsx');
-  };
-
   const filtered = students.filter(s => {
     const q = search.toLowerCase();
     const matchSearch =
       (s.nama_siswa || '').toLowerCase().includes(q) ||
       (s.nisn || '').toLowerCase().includes(q) ||
+      (s.email || '').toLowerCase().includes(q) ||
       (s.nama_orangtua || '').toLowerCase().includes(q) ||
       (s.tempat_lahir || '').toLowerCase().includes(q) ||
       (s.alamat || '').toLowerCase().includes(q);
@@ -346,14 +390,6 @@ export default function StudentsPage() {
         </div>
         {!showForm && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              onClick={handleDownloadTemplate}
-              title="Download template Excel untuk import"
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 10, border: '1px solid #d1d5db', background: '#f8faff', color: '#475569', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Template
-            </button>
             <button
               onClick={() => importRef.current.click()}
               disabled={importing}
@@ -455,6 +491,15 @@ export default function StudentsPage() {
                   ))}
                 </select>
               </Field>
+              <Field label="Email" error={errors.email}>
+                <input
+                  style={{ ...inputStyle, borderColor: errors.email ? '#ef4444' : '#e2e8f0' }}
+                  placeholder="Email siswa"
+                  type="email"
+                  value={form.email}
+                  onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                />
+              </Field>
 
               {/* Foto Siswa — file picker JPG/JPEG */}
               <Field label="Foto Siswa (JPG/JPEG)">
@@ -513,12 +558,17 @@ export default function StudentsPage() {
                   onChange={e => setForm(f => ({ ...f, nama_orangtua: e.target.value }))}
                 />
               </Field>
-              <Field label="No. HP Orang Tua">
+              <Field label="No. HP Orang Tua" error={errors.no_orangtua}>
                 <input
-                  style={inputStyle}
+                  style={{ ...inputStyle, borderColor: errors.no_orangtua ? '#ef4444' : '#e2e8f0' }}
                   placeholder="Contoh: 081234567890"
                   value={form.no_orangtua}
-                  onChange={e => setForm(f => ({ ...f, no_orangtua: e.target.value }))}
+                  inputMode="numeric"
+                  maxLength={15}
+                  onChange={e => {
+                    const val = e.target.value.replace(/[^0-9]/g, '');
+                    setForm(f => ({ ...f, no_orangtua: val }));
+                  }}
                 />
               </Field>
               <Field label="Pekerjaan Orang Tua">
@@ -613,7 +663,7 @@ export default function StudentsPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1100 }}>
             <thead>
               <tr style={{ background: '#f8faff' }}>
-                {[t.students.colNo, t.students.colPhoto, t.students.colNISN, t.students.colName, t.students.colClass, t.students.colGender, t.students.colBirth, t.students.colParent, t.students.colPhone, t.students.colAddress, t.students.colAction].map(h => (
+                {[t.students.colNo, t.students.colPhoto, t.students.colNISN, t.students.colName, t.students.colEmail, t.students.colClass, t.students.colGender, t.students.colBirth, t.students.colParent, t.students.colPhone, t.students.colParentJob, t.students.colParentEdu, t.students.colAddress, t.students.colAction].map(h => (
                   <th key={h} style={{ padding: '12px 13px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
@@ -621,7 +671,7 @@ export default function StudentsPage() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={11} style={{ padding: '30px 16px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+                  <td colSpan={14} style={{ padding: '30px 16px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
                     {students.length === 0 ? 'Belum ada data siswa. Klik "Tambah Siswa" untuk menambahkan.' : 'Tidak ada data siswa yang ditemukan.'}
                   </td>
                 </tr>
@@ -657,6 +707,7 @@ export default function StudentsPage() {
                   <td style={{ padding: '10px 13px' }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap' }}>{s.nama_siswa}</span>
                   </td>
+                  <td style={{ padding: '10px 13px', fontSize: 13, color: '#475569', whiteSpace: 'nowrap' }}>{s.email || '-'}</td>
                   <td style={{ padding: '10px 13px', fontSize: 12, color: '#475569', whiteSpace: 'nowrap' }}>
                     <span style={{ background: '#eff6ff', color: '#1d4ed8', padding: '2px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600 }}>
                       {kelasName(s.id_kelas)}
@@ -670,6 +721,8 @@ export default function StudentsPage() {
                   </td>
                   <td style={{ padding: '10px 13px', fontSize: 13, color: '#475569', whiteSpace: 'nowrap' }}>{s.nama_orangtua}</td>
                   <td style={{ padding: '10px 13px', fontSize: 13, color: '#475569', whiteSpace: 'nowrap' }}>{s.no_orangtua}</td>
+                  <td style={{ padding: '10px 13px', fontSize: 13, color: '#475569', whiteSpace: 'nowrap' }}>{s.pekerjaan_orangtua || '-'}</td>
+                  <td style={{ padding: '10px 13px', fontSize: 13, color: '#475569', whiteSpace: 'nowrap' }}>{s.pendidikan_orangtua || '-'}</td>
                   <td style={{ padding: '10px 13px', fontSize: 13, color: '#475569', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={s.alamat}>{s.alamat}</td>
                   <td style={{ padding: '10px 13px' }}>
                     <div style={{ display: 'flex', gap: 6 }}>

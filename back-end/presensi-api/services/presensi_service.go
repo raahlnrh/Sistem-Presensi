@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"fmt"
 	"presensi-api/config"
 	"presensi-api/models"
 	"strings"
@@ -51,11 +52,47 @@ func DeletePresensi(id uint) error {
 // New Functions
 // =====================
 
+// hariIndonesia mengonversi time.Weekday ke nama hari dalam Bahasa Indonesia.
+func hariIndonesia(w time.Weekday) string {
+	switch w {
+	case time.Monday:
+		return "Senin"
+	case time.Tuesday:
+		return "Selasa"
+	case time.Wednesday:
+		return "Rabu"
+	case time.Thursday:
+		return "Kamis"
+	case time.Friday:
+		return "Jumat"
+	case time.Saturday:
+		return "Sabtu"
+	case time.Sunday:
+		return "Minggu"
+	default:
+		return ""
+	}
+}
+
 // BukaPresensi: Admin/guru membuka sesi presensi untuk seluruh siswa di kelas tertentu.
 // Membuat record presensi dengan status "Belum Absen" untuk setiap siswa.
 // Jika record untuk siswa + jadwal + tanggal hari ini sudah ada, skip (tidak duplikat).
 // idKeteranganAbsen: jika diisi, presensi terikat lokasi (di dalam sekolah). Jika nil, di luar (bebas).
-func BukaPresensi(idKelas uint, idJadwal uint, batasWaktu *time.Time, idKeteranganAbsen *uint) (int, error) {
+func BukaPresensi(idKelas uint, idJadwal uint, batasWaktu *time.Time, idKeteranganAbsen *uint, diluarJadwal bool) (int, error) {
+	// Validasi: pastikan hari ini sesuai dengan hari di jadwal pelajaran
+	var jadwal models.JadwalPelajaran
+	if err := config.DB.First(&jadwal, idJadwal).Error; err != nil {
+		return 0, errors.New("jadwal pelajaran tidak ditemukan")
+	}
+
+	now := time.Now()
+	if !diluarJadwal {
+		hariIni := hariIndonesia(now.Weekday())
+		if !strings.EqualFold(hariIni, jadwal.Hari) {
+			return 0, fmt.Errorf("tidak bisa membuka presensi: jadwal ini untuk hari %s, sedangkan hari ini adalah %s", jadwal.Hari, hariIni)
+		}
+	}
+
 	// Ambil semua siswa di kelas ini
 	var siswas []models.Siswa
 	if err := config.DB.Where("id_kelas = ?", idKelas).Find(&siswas).Error; err != nil {
@@ -66,33 +103,33 @@ func BukaPresensi(idKelas uint, idJadwal uint, batasWaktu *time.Time, idKeterang
 		return 0, errors.New("tidak ada siswa di kelas ini")
 	}
 
-	now := time.Now()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+	// Cek apakah sesi presensi untuk jadwal ini pada hari ini sudah pernah dibuka
+	var existingCount int64
+	config.DB.Model(&models.Presensi{}).Where(
+		"id_jadwal = ? AND DATE(tanggal_absen) = DATE(?) AND id_siswa IN (SELECT id_siswa FROM siswa WHERE id_kelas = ?)",
+		idJadwal, today, idKelas,
+	).Count(&existingCount)
+
+	if existingCount > 0 {
+		return 0, errors.New("sesi presensi untuk jadwal ini pada hari ini sudah dibuka sebelumnya")
+	}
 
 	count := 0
 	for _, siswa := range siswas {
-		// Cek apakah sudah ada record presensi untuk siswa ini pada jadwal + tanggal hari ini
-		var existing models.Presensi
-		result := config.DB.Where(
-			"id_siswa = ? AND id_jadwal = ? AND DATE(tanggal_absen) = DATE(?)",
-			siswa.IDSiswa, idJadwal, today,
-		).First(&existing)
-
-		if result.Error != nil {
-			// Belum ada, buat baru
-			presensi := models.Presensi{
-				IDSiswa:           siswa.IDSiswa,
-				IDJadwal:          idJadwal,
-				TanggalAbsen:      &today,
-				Status:            "Belum Absen",
-				BatasWaktuAbsen:   batasWaktu,
-				IDKeteranganAbsen: idKeteranganAbsen,
-			}
-			if err := config.DB.Create(&presensi).Error; err != nil {
-				return count, err
-			}
-			count++
+		presensi := models.Presensi{
+			IDSiswa:           siswa.IDSiswa,
+			IDJadwal:          idJadwal,
+			TanggalAbsen:      &today,
+			Status:            "Belum Absen",
+			BatasWaktuAbsen:   batasWaktu,
+			IDKeteranganAbsen: idKeteranganAbsen,
 		}
+		if err := config.DB.Create(&presensi).Error; err != nil {
+			return count, err
+		}
+		count++
 	}
 
 	return count, nil
@@ -118,11 +155,20 @@ type PresensiWithSiswa struct {
 	NamaKeterangan    string     `json:"nama_keterangan"`
 }
 
+// UpdateBatasWaktuSesi: update batas_waktu_absen untuk semua record presensi dalam satu sesi (kelas + jadwal + tanggal).
+// Jika batasWaktu nil, batas waktu dihapus (tidak terbatas).
+func UpdateBatasWaktuSesi(idKelas uint, idJadwal uint, tanggal string, batasWaktu *time.Time) error {
+	return config.DB.Exec(
+		`UPDATE presensi SET batas_waktu_absen = ? WHERE id_jadwal = ? AND DATE(tanggal_absen) = ? AND id_siswa IN (SELECT id_siswa FROM siswa WHERE id_kelas = ?)`,
+		batasWaktu, idJadwal, tanggal, idKelas,
+	).Error
+}
+
 // GetPresensiByKelasAndJadwal: mengambil data presensi + info siswa berdasarkan kelas dan jadwal.
-func GetPresensiByKelasAndJadwal(idKelas uint, idJadwal uint) ([]PresensiWithSiswa, error) {
+func GetPresensiByKelasAndJadwal(idKelas uint, idJadwal uint, tanggal string) ([]PresensiWithSiswa, error) {
 	var result []PresensiWithSiswa
 
-	err := config.DB.
+	query := config.DB.
 		Table("presensi").
 		Select(`presensi.id_presensi, presensi.id_siswa, siswa.nama_siswa, siswa.nisn, siswa.foto_siswa,
 			presensi.id_jadwal, presensi.tanggal_absen, presensi.waktu_absen,
@@ -132,7 +178,13 @@ func GetPresensiByKelasAndJadwal(idKelas uint, idJadwal uint) ([]PresensiWithSis
 			COALESCE(kal.nama_keterangan, '') as nama_keterangan`).
 		Joins("JOIN siswa ON siswa.id_siswa = presensi.id_siswa").
 		Joins("LEFT JOIN keterangan_absen_lokasi kal ON kal.id_keterangan_absen = presensi.id_keterangan_absen").
-		Where("siswa.id_kelas = ? AND presensi.id_jadwal = ?", idKelas, idJadwal).
+		Where("siswa.id_kelas = ? AND presensi.id_jadwal = ?", idKelas, idJadwal)
+
+	if tanggal != "" {
+		query = query.Where("DATE(presensi.tanggal_absen) = ?", tanggal)
+	}
+
+	err := query.
 		Order("siswa.nama_siswa ASC").
 		Scan(&result).Error
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -92,6 +92,17 @@ export default function ProfileScreen() {
         if (themeMode === 'system') return 'System Default';
         if (themeMode === 'light') return 'Light Mode';
         return 'Dark Mode';
+    };
+
+    const handleLogout = () => {
+        Alert.alert(
+            'Konfirmasi Keluar',
+            'Apakah Anda yakin ingin keluar dari aplikasi?',
+            [
+                { text: 'Batal', style: 'cancel' },
+                { text: 'Keluar', style: 'destructive', onPress: () => logout() },
+            ]
+        );
     };
 
     return (
@@ -189,7 +200,7 @@ export default function ProfileScreen() {
                         </TouchableOpacity>
 
 
-                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]} onPress={() => logout()}>
+                        <TouchableOpacity style={[styles.listItem, { borderBottomWidth: 0 }]} onPress={handleLogout}>
                             <View style={styles.listIconContainerPlain}>
                                 <MaterialIcons name="logout" size={20} color="#ef4444" />
                             </View>

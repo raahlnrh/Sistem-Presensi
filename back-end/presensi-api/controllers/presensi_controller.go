@@ -109,16 +109,37 @@ func DeletePresensi(c *gin.Context) {
 // New Handlers
 // =====================
 
+// UpdateBatasWaktuSesi: Update batas_waktu_absen untuk seluruh siswa dalam satu sesi.
+// PUT /api/presensi/sesi/batas-waktu
+func UpdateBatasWaktuSesi(c *gin.Context) {
+	var req struct {
+		IDKelas    uint       `json:"id_kelas" binding:"required"`
+		IDJadwal   uint       `json:"id_jadwal" binding:"required"`
+		Tanggal    string     `json:"tanggal" binding:"required"`
+		BatasWaktu *time.Time `json:"batas_waktu_absen"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := services.UpdateBatasWaktuSesi(req.IDKelas, req.IDJadwal, req.Tanggal, req.BatasWaktu); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Batas waktu berhasil diperbarui"})
+}
+
 // BukaPresensi: Admin/guru membuka sesi presensi untuk kelas + jadwal tertentu.
 // Otomatis membuat record presensi "Belum Absen" untuk semua siswa di kelas tersebut.
 // POST /api/presensi/buka
 // Body: { "id_kelas": 1, "id_jadwal": 1, "batas_waktu_absen": "2026-02-25T15:00:00Z" }
 func BukaPresensi(c *gin.Context) {
 	var req struct {
-		IDKelas            uint       `json:"id_kelas" binding:"required"`
-		IDJadwal           uint       `json:"id_jadwal" binding:"required"`
-		BatasWaktuAbsen    *time.Time `json:"batas_waktu_absen"`
-		IDKeteranganAbsen  *uint      `json:"id_keterangan_absen"`
+		IDKelas           uint       `json:"id_kelas" binding:"required"`
+		IDJadwal          uint       `json:"id_jadwal" binding:"required"`
+		BatasWaktuAbsen   *time.Time `json:"batas_waktu_absen"`
+		IDKeteranganAbsen *uint      `json:"id_keterangan_absen"`
+		DiluarJadwal      bool       `json:"diluar_jadwal"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -126,8 +147,13 @@ func BukaPresensi(c *gin.Context) {
 		return
 	}
 
-	count, err := services.BukaPresensi(req.IDKelas, req.IDJadwal, req.BatasWaktuAbsen, req.IDKeteranganAbsen)
+	count, err := services.BukaPresensi(req.IDKelas, req.IDJadwal, req.BatasWaktuAbsen, req.IDKeteranganAbsen, req.DiluarJadwal)
 	if err != nil {
+		// Jika sesi sudah pernah dibuka, kembalikan 409 Conflict
+		if err.Error() == "sesi presensi untuk jadwal ini pada hari ini sudah dibuka sebelumnya" {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -143,8 +169,9 @@ func BukaPresensi(c *gin.Context) {
 func GetPresensiByKelasJadwal(c *gin.Context) {
 	idKelas, _ := strconv.Atoi(c.Param("id_kelas"))
 	idJadwal, _ := strconv.Atoi(c.Param("id_jadwal"))
+	tanggal := c.Query("tanggal")
 
-	data, err := services.GetPresensiByKelasAndJadwal(uint(idKelas), uint(idJadwal))
+	data, err := services.GetPresensiByKelasAndJadwal(uint(idKelas), uint(idJadwal), tanggal)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

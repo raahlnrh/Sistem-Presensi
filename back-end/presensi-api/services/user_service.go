@@ -57,3 +57,7 @@ func UpdateUser(id uint, data models.User) error {
 func DeleteUser(id uint) error {
 	return config.DB.Delete(&models.User{}, id).Error
 }
+
+func DeleteUserByUsername(username string) error {
+	return config.DB.Where("username = ?", username).Delete(&models.User{}).Error
+}

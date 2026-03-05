@@ -15,6 +15,8 @@ import JamPelajaranPage from './JamPelajaranPage';
 import JadwalPelajaranPage from './JadwalPelajaranPage';
 import InformasiPage from './InformasiPage';
 import LokasiPage from './LokasiPage';
+import KenaikanKelasPage from './KenaikanKelasPage';
+import RiwayatPresensiPage from './RiwayatPresensiPage';
 import { LanguageProvider } from './LanguageContext';
 
 export default function AdminApp({ onLogout }) {
@@ -66,6 +68,10 @@ export default function AdminApp({ onLogout }) {
         return <InformasiPage />;
       case 'lokasi':
         return <LokasiPage />;
+      case 'kenaikan-kelas':
+        return <KenaikanKelasPage />;
+      case 'riwayat-presensi':
+        return <RiwayatPresensiPage />;
       default:
         return <DashboardPage onNavigate={navigate} />;
     }

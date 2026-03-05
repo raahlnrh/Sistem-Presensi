@@ -47,6 +47,8 @@ func ConnectDB() {
 		&models.Presensi{},
 		&models.Informasi{},
 		&models.KeteranganAbsenLokasi{},
+		&models.RiwayatKelas{},
+		&models.RiwayatPresensi{},
 	)
 	if migrateErr != nil {
 		log.Printf("Warning: AutoMigrate issue (non-fatal): %v", migrateErr)

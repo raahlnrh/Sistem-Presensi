@@ -102,9 +102,9 @@ function isToday(dateStr: string | null): boolean {
 export default function PresensiAktifScreen() {
     const colorScheme = useColorScheme();
     const theme = Colors[colorScheme ?? 'light'];
-    const { authUser } = useAuth();
+    const { authUser, isLoading: authLoading } = useAuth();
 
-    const userData = useMemo(() => authUser?.data ?? {}, [authUser?.data]);
+    const idSiswa = authUser?.data?.id_siswa;
 
     const [activeTab, setActiveTab] = useState<'aktif' | 'riwayat'>('aktif');
     const [allSesi, setAllSesi] = useState<PresensiSesi[]>([]);
@@ -126,13 +126,13 @@ export default function PresensiAktifScreen() {
     }, [pulseAnim]);
 
     const fetchSesiAktif = useCallback(async () => {
+        if (!idSiswa) {
+            setAllSesi([]);
+            setLoading(false);
+            setRefreshing(false);
+            return;
+        }
         try {
-            const idSiswa = userData.id_siswa;
-            if (!idSiswa) {
-                setAllSesi([]);
-                return;
-            }
-
             const url = `${API_BASE}/api/presensi/sesi-siswa/${idSiswa}`;
             const res = await fetch(url);
             if (!res.ok) throw new Error('Gagal memuat data');
@@ -145,7 +145,7 @@ export default function PresensiAktifScreen() {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [userData]);
+    }, [idSiswa]);
 
     // Split sesi into aktif and riwayat
     const sesiAktif = useMemo(() => allSesi.filter(s => s.is_aktif), [allSesi]);
@@ -154,17 +154,14 @@ export default function PresensiAktifScreen() {
     const currentList = activeTab === 'aktif' ? sesiAktif : sesiRiwayat;
 
     useEffect(() => {
+        if (authLoading) return;
         fetchSesiAktif();
-    }, [fetchSesiAktif]);
+    }, [authLoading, fetchSesiAktif]);
 
     const onRefresh = useCallback(() => {
         setRefreshing(true);
         fetchSesiAktif();
     }, [fetchSesiAktif]);
-
-    const handleBack = () => {
-        router.back();
-    };
 
     const handleKelolaSesi = (sesi: PresensiSesi) => {
         router.push({
@@ -191,9 +188,6 @@ export default function PresensiAktifScreen() {
 
     const renderHeader = () => (
         <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-            <TouchableOpacity onPress={handleBack} style={styles.headerBtn}>
-                <MaterialIcons name="arrow-back" size={24} color={theme.text} />
-            </TouchableOpacity>
             <Text style={[styles.headerTitle, { color: theme.text }]}>Presensi Aktif</Text>
             <TouchableOpacity style={styles.headerBtn}>
                 <MaterialIcons name="notifications-none" size={24} color={theme.text} />
@@ -250,12 +244,12 @@ export default function PresensiAktifScreen() {
             <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 {activeTab === 'aktif' ? 'Sesi Sedang Berlangsung' : 'Riwayat Presensi'}
             </Text>
-            {activeTab === 'aktif' && (
+            {/* {activeTab === 'aktif' && (
                 <View style={styles.liveBadge}>
                     <Animated.View style={[styles.liveDot, { opacity: pulseAnim }]} />
-                    <Text style={styles.liveText}>LIVE</Text>
+                    <Text style={styles.liveText}>Sedang Berlangsung</Text>
                 </View>
-            )}
+            )} */}
         </View>
     );
 
