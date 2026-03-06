@@ -113,6 +113,13 @@ func ProsesKenaikanKelas(req KenaikanKelasRequest) error {
 		if siswa.IDKelas != 0 {
 			var kelasLama models.Kelas
 			if err := tx.First(&kelasLama, siswa.IDKelas).Error; err == nil {
+				// Ambil data tahun ajaran untuk semester
+				var tahunAjaran models.TahunAjaran
+				var semester string
+				if taErr := tx.First(&tahunAjaran, kelasLama.IDTahunAjaran).Error; taErr == nil {
+					semester = tahunAjaran.Semester
+				}
+
 				// Cek apakah sudah ada riwayat untuk kelas ini
 				var count int64
 				tx.Model(&models.RiwayatKelas{}).
@@ -142,6 +149,7 @@ func ProsesKenaikanKelas(req KenaikanKelasRequest) error {
 						IDJadwal:          p.IDJadwal,
 						IDKelas:           siswa.IDKelas,
 						IDTahunAjaran:     kelasLama.IDTahunAjaran,
+						Semester:          semester,
 						TanggalAbsen:      p.TanggalAbsen,
 						WaktuAbsen:        p.WaktuAbsen,
 						FotoAbsen:         p.FotoAbsen,

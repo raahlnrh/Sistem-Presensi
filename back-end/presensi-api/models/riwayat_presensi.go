@@ -7,11 +7,12 @@ import "time"
 // agar tabel presensi utama tetap ringan, tapi data historis tidak hilang.
 type RiwayatPresensi struct {
 	IDRiwayatPresensi uint       `gorm:"primaryKey;autoIncrement;column:id_riwayat_presensi" json:"id_riwayat_presensi"`
-	IDPresensiAsli    uint       `gorm:"column:id_presensi_asli;not null" json:"id_presensi_asli"`          // ID dari tabel presensi asli
+	IDPresensiAsli    uint       `gorm:"column:id_presensi_asli;not null" json:"id_presensi_asli"` // ID dari tabel presensi asli
 	IDSiswa           uint       `gorm:"column:id_siswa;not null;index" json:"id_siswa"`
 	IDJadwal          uint       `gorm:"column:id_jadwal" json:"id_jadwal"`
-	IDKelas           uint       `gorm:"column:id_kelas;not null" json:"id_kelas"`                          // Kelas saat presensi diambil
-	IDTahunAjaran     uint       `gorm:"column:id_tahun_ajaran;not null;index" json:"id_tahun_ajaran"`      // Tahun ajaran saat presensi
+	IDKelas           uint       `gorm:"column:id_kelas;not null" json:"id_kelas"`                     // Kelas saat presensi diambil
+	IDTahunAjaran     uint       `gorm:"column:id_tahun_ajaran;not null;index" json:"id_tahun_ajaran"` // Tahun ajaran saat presensi
+	Semester          string     `gorm:"column:semester;type:varchar(10)" json:"semester"`             // Semester saat presensi (Ganjil/Genap)
 	TanggalAbsen      *time.Time `gorm:"column:tanggal_absen" json:"tanggal_absen"`
 	WaktuAbsen        *time.Time `gorm:"column:waktu_absen" json:"waktu_absen"`
 	FotoAbsen         string     `gorm:"column:foto_absen;type:varchar(255)" json:"foto_absen"`

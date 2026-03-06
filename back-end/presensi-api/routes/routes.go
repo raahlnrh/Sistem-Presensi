@@ -22,6 +22,20 @@ func SetupRoutes(r *gin.Engine) {
 		api.PUT("/role/:id", controllers.UpdateRole)
 		api.DELETE("/role/:id", controllers.DeleteRole)
 
+		// Permission
+		api.GET("/permission", controllers.GetPermission)
+		api.GET("/permission/:id", controllers.GetPermissionByID)
+		api.POST("/permission", controllers.CreatePermission)
+		api.POST("/permission/sync", controllers.SyncPermissions)
+		api.PUT("/permission/:id", controllers.UpdatePermission)
+		api.DELETE("/permission/:id", controllers.DeletePermission)
+
+		// Role Permissions
+		api.GET("/role/:id/permissions", controllers.GetRolePermissions)
+		api.POST("/role/:id/permissions", controllers.AssignPermissionsToRole)
+		api.DELETE("/role/:id/permissions/:permissionId", controllers.RemovePermissionFromRole)
+		api.GET("/role/:id/permissions-list", controllers.GetPermissionsByRole)
+
 		// Users
 		api.GET("/users", controllers.GetUsers)
 		api.GET("/users/:id", controllers.GetUserByID)

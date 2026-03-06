@@ -41,6 +41,10 @@ func LoginWeb(c *gin.Context) {
 		response["profile"] = result.Profile
 	}
 
+	if result.Permissions != nil {
+		response["permissions"] = result.Permissions
+	}
+
 	c.JSON(http.StatusOK, response)
 }
 
@@ -68,6 +72,10 @@ func LoginAndroid(c *gin.Context) {
 	// Sertakan data profil (guru/siswa) jika tersedia
 	if result.Profile != nil {
 		response["profile"] = result.Profile
+	}
+
+	if result.Permissions != nil {
+		response["permissions"] = result.Permissions
 	}
 
 	c.JSON(http.StatusOK, response)

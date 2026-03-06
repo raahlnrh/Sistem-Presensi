@@ -1,9 +1,10 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useLanguage } from './LanguageContext';
+import { getAllowedNavKeys } from './permissionConfig';
 
 const SIDEBAR_W = 220;
 
-export default function AdminLayout({ page, setPage, onLogout, role, profile, userData, children }) {
+export default function AdminLayout({ page, setPage, onLogout, role, profile, userData, permissions = [], children }) {
   const { lang, setLang, t } = useLanguage();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -51,13 +52,27 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
     },
   ];
 
-  const guruAllowedKeys = ['dashboard', 'presensi', 'jadwal-pelajaran', 'informasi'];
+  // Permission-to-NavKey mapping: imported from centralized config
+  // Lihat permissionConfig.js untuk menambah permission baru
 
-  const filteredNavGroups = role === 'guru'
-    ? navGroups
-        .map(group => ({ ...group, items: group.items.filter(item => guruAllowedKeys.includes(item.key)) }))
-        .filter(group => group.items.length > 0)
-    : navGroups;
+  // Build allowed nav keys from user's permissions using centralized config
+  const allowedNavKeys = getAllowedNavKeys(permissions);
+
+  // Jika ada permission data, gunakan permission tersebut untuk filter menu
+  // Jika tidak ada permission data (user lama/migrasi), admin bisa akses semua
+  const isAdmin = role === 'admin';
+  const hasPermissionData = permissions.length > 0;
+
+  const filteredNavGroups = (isAdmin && !hasPermissionData)
+    ? navGroups  // Admin tanpa permission data = akses semua (backward compatibility)
+    : navGroups
+        .map(group => ({
+          ...group,
+          items: group.items.filter(item =>
+            allowedNavKeys.has(item.key)  // Semua role (termasuk admin) ikuti permission
+          )
+        }))
+        .filter(group => group.items.length > 0);
 
   const allFilteredItems = filteredNavGroups.flatMap(g => g.items);
   const pageLabel = t.navItems[page] || t.navItems['dashboard'];
