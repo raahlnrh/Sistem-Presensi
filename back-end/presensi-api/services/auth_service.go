@@ -11,10 +11,11 @@ import (
 
 // LoginResult adalah struct response setelah login berhasil
 type LoginResult struct {
-	AccountType string      `json:"account_type"` // "user" atau "siswa"
-	UserData    interface{} `json:"data"`
-	RoleName    string      `json:"role_name,omitempty"`
-	Profile     interface{} `json:"profile,omitempty"` // data guru/siswa lengkap
+	AccountType string        `json:"account_type"` // "user" atau "siswa"
+	UserData    interface{}   `json:"data"`
+	RoleName    string        `json:"role_name,omitempty"`
+	Profile     interface{}   `json:"profile,omitempty"` // data guru/siswa lengkap
+	Permissions []interface{} `json:"permissions,omitempty"` // daftar permissions
 }
 
 // LoginWeb hanya mengizinkan user dengan role admin atau guru
@@ -105,6 +106,18 @@ func LoginWeb(username, password string) (*LoginResult, error) {
 				"kelas_diajar":  namaKelasList,
 				"mapel_diajar":  namaMapelList,
 			}
+		}
+	}
+
+	// Fetch permissions untuk role ini
+	permissions, err := GetPermissionsByRole(user.RoleID)
+	if err == nil && len(permissions) > 0 {
+		for _, p := range permissions {
+			result.Permissions = append(result.Permissions, map[string]interface{}{
+				"id_permission":    p.IDPermission,
+				"nama_permission":  p.NamaPermission,
+				"deskripsi":        p.Deskripsi,
+			})
 		}
 	}
 
@@ -220,6 +233,18 @@ func LoginAndroid(username, password string) (*LoginResult, error) {
 				"nama_kelas":    namaKelas,
 				"jenjang":       jenjang,
 			}
+		}
+	}
+
+	// Fetch permissions untuk role ini
+	permissions, err := GetPermissionsByRole(user.RoleID)
+	if err == nil && len(permissions) > 0 {
+		for _, p := range permissions {
+			result.Permissions = append(result.Permissions, map[string]interface{}{
+				"id_permission":    p.IDPermission,
+				"nama_permission":  p.NamaPermission,
+				"deskripsi":        p.Deskripsi,
+			})
 		}
 	}
 

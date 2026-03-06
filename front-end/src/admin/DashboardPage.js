@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { apiGet } from "./api";
+import { useLanguage } from "./LanguageContext";
 
 // ─── CSS ───────────────────────────────────────────────────────────────────────
 const style = `
@@ -185,10 +186,17 @@ function todayStr() {
   return new Date().toISOString().split('T')[0];
 }
 
-function relativeTime(dateStr) {
+function relativeTime(dateStr, lang) {
   if (!dateStr) return '';
   const diff = Date.now() - new Date(dateStr).getTime();
   const m = Math.floor(diff / 60000);
+  if (lang === 'en') {
+    if (m < 1)  return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h} hr ago`;
+    return `${Math.floor(h / 24)} days ago`;
+  }
   if (m < 1)  return 'baru saja';
   if (m < 60) return `${m} menit lalu`;
   const h = Math.floor(m / 60);
@@ -196,10 +204,10 @@ function relativeTime(dateStr) {
   return `${Math.floor(h / 24)} hari lalu`;
 }
 
-function statusPill(pct) {
-  if (pct >= 90) return <span className="pill green"><span className="dot green" />Baik</span>;
-  if (pct >= 75) return <span className="pill yellow"><span className="dot yellow" />Cukup</span>;
-  return <span className="pill red"><span className="dot red" />Rendah</span>;
+function statusPill(pct, t) {
+  if (pct >= 90) return <span className="pill green"><span className="dot green" />{t.dashboard.good}</span>;
+  if (pct >= 75) return <span className="pill yellow"><span className="dot yellow" />{t.dashboard.fair}</span>;
+  return <span className="pill red"><span className="dot red" />{t.dashboard.low}</span>;
 }
 
 function barColor(pct) {
@@ -224,6 +232,7 @@ function SkeletonStat() {
 
 // ─── Main Component ─────────────────────────────────────────────────────────────
 export default function DashboardPage({ onNavigate }) {
+  const { lang, t } = useLanguage();
   const [animated, setAnimated] = useState(false);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
@@ -240,7 +249,7 @@ export default function DashboardPage({ onNavigate }) {
   const [filterKelas,      setFilterKelas]      = useState('');
   const [filterTahunAjaran, setFilterTahunAjaran] = useState('');
 
-  const today = new Date().toLocaleDateString('id-ID', {
+  const today = new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
 
@@ -342,38 +351,40 @@ export default function DashboardPage({ onNavigate }) {
         text: siswa
           ? `${siswa.nama_siswa} (${kelasLabel}) — ${p.status}`
           : `Presensi #${p.id_presensi} — ${p.status}`,
-        time: relativeTime(p.updated_at || p.created_at),
+        time: relativeTime(p.updated_at || p.created_at, lang),
       };
     });
 
   const stats = [
     {
-      label: 'Total Siswa',
-      value: loading ? null : siswaFiltered.length.toLocaleString('id-ID'),
+      label: t.dashboard.statStudents,
+      value: loading ? null : siswaFiltered.length.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID'),
       sub: filterTahunAjaran
-        ? tahunList.find(t => String(t.id_tahun_ajaran) === filterTahunAjaran)?.tahun_ajaran || ''
-        : 'Semua tahun ajaran',
+        ? tahunList.find(ta => String(ta.id_tahun_ajaran) === filterTahunAjaran)?.tahun_ajaran || ''
+        : t.dashboard.allYearsLabel,
       badge: null, badgeColor: '#15803d', badgeBg: '#f0fdf4',
       icon: '👥', iconBg: '#eff6ff',
     },
     {
-      label: 'Total Guru',
-      value: loading ? null : guruList.length.toLocaleString('id-ID'),
-      sub: `${guruAktif} aktif`,
+      label: t.dashboard.statTeachers,
+      value: loading ? null : guruList.length.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID'),
+      sub: `${guruAktif} ${t.dashboard.active}`,
       badge: null, badgeColor: '#1d4ed8', badgeBg: '#eff6ff',
       icon: '👨‍🏫', iconBg: '#f5f3ff',
     },
     {
-      label: 'Total Kelas',
-      value: loading ? null : kelasByTahun.length.toLocaleString('id-ID'),
-      sub: `${kelasByTahun.length} rombongan belajar`,
+      label: t.dashboard.statClasses,
+      value: loading ? null : kelasByTahun.length.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID'),
+      sub: `${kelasByTahun.length} ${t.dashboard.learningGroups}`,
       badge: null, badgeColor: '#b45309', badgeBg: '#fef9c3',
       icon: '🎓', iconBg: '#fff7ed',
     },
     {
-      label: filterTanggal === todayStr() ? 'Kehadiran Hari Ini' : `Kehadiran ${filterTanggal}`,
+      label: filterTanggal === todayStr() ? t.dashboard.statAttendance : `${t.dashboard.statAttendanceDate} ${filterTanggal}`,
       value: loading ? null : (totalSiswaP > 0 ? `${avgPct}%` : '—'),
-      sub: totalSiswaP > 0 ? `${totalHadir} dari ${totalSiswaP} siswa` : 'Belum ada data presensi',
+      sub: totalSiswaP > 0
+        ? (lang === 'en' ? `${totalHadir} of ${totalSiswaP} students` : `${totalHadir} dari ${totalSiswaP} siswa`)
+        : t.dashboard.noAttendance,
       badge: null, icon: '✅', iconBg: '#f0fdf4', accent: true,
     },
   ];
@@ -401,8 +412,8 @@ export default function DashboardPage({ onNavigate }) {
         {/* ── Header */}
         <div className="dash-header">
           <div className="dash-header-left">
-            <h1>Dashboard Presensi</h1>
-            <p>Selamat datang, Administrator. Pantau kehadiran siswa secara real-time.</p>
+            <h1>{t.dashboard.title}</h1>
+            <p>{t.dashboard.subtitle}</p>
           </div>
           <div className="dash-header-right">
             <div className="date-badge">
@@ -414,7 +425,7 @@ export default function DashboardPage({ onNavigate }) {
             </div>
             <button className="refresh-btn" onClick={fetchAll} disabled={loading}>
               <span className={loading ? 'spin' : ''}>↻</span>
-              {loading ? 'Memuat...' : 'Refresh'}
+              {loading ? t.dashboard.refreshing : t.dashboard.refresh}
             </button>
           </div>
         </div>
@@ -430,7 +441,7 @@ export default function DashboardPage({ onNavigate }) {
         {/* ── Filter Bar */}
         <div className="filters-bar">
           <div className="filter-group">
-            <span className="filter-label">📅 Tanggal</span>
+            <span className="filter-label">{t.dashboard.filterDate}</span>
             <input
               type="date"
               className="filter-input"
@@ -439,9 +450,9 @@ export default function DashboardPage({ onNavigate }) {
             />
           </div>
           <div className="filter-group">
-            <span className="filter-label">🎓 Kelas</span>
+            <span className="filter-label">{t.dashboard.filterClass}</span>
             <select className="filter-select" value={filterKelas} onChange={e => setFilterKelas(e.target.value)}>
-              <option value="">Semua Kelas</option>
+              <option value="">{t.dashboard.allClasses}</option>
               {kelasList.map(k => (
                 <option key={k.id_kelas} value={k.id_kelas}>
                   {k.jenjang ? `${k.jenjang} ${k.nama_kelas}` : k.nama_kelas}
@@ -450,18 +461,18 @@ export default function DashboardPage({ onNavigate }) {
             </select>
           </div>
           <div className="filter-group">
-            <span className="filter-label">📆 Tahun Ajaran</span>
+            <span className="filter-label">{t.dashboard.filterYear}</span>
             <select className="filter-select" value={filterTahunAjaran} onChange={e => setFilterTahunAjaran(e.target.value)}>
-              <option value="">Semua Tahun</option>
-              {tahunList.map(t => (
-                <option key={t.id_tahun_ajaran} value={t.id_tahun_ajaran}>
-                  {t.tahun_ajaran}
+              <option value="">{t.dashboard.allYears}</option>
+              {tahunList.map(ta => (
+                <option key={ta.id_tahun_ajaran} value={ta.id_tahun_ajaran}>
+                  {ta.tahun_ajaran}
                 </option>
               ))}
             </select>
           </div>
-          <button className="filter-reset" onClick={resetFilters} title="Reset ke hari ini">
-            ✕ Reset Filter
+          <button className="filter-reset" onClick={resetFilters}>
+            {t.dashboard.resetFilter}
           </button>
         </div>
 
@@ -497,14 +508,14 @@ export default function DashboardPage({ onNavigate }) {
           <div className="card">
             <div className="card-header">
               <div>
-                <div className="card-title">Kehadiran Per Kelas</div>
+                <div className="card-title">{t.dashboard.attendanceChartTitle}</div>
                 <div className="card-sub">
                   {filterTanggal
-                    ? `Tanggal: ${new Date(filterTanggal + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
-                    : 'Persentase kehadiran'}
+                    ? `${t.dashboard.date}: ${new Date(filterTanggal + 'T00:00:00').toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                    : ''}
                 </div>
               </div>
-              <button className="view-btn" onClick={() => onNavigate?.('students')}>Lihat Semua</button>
+              <button className="view-btn" onClick={() => onNavigate?.('students')}>{t.dashboard.viewAll}</button>
             </div>
             {loading ? (
               <div className="bars-wrap">
@@ -541,10 +552,10 @@ export default function DashboardPage({ onNavigate }) {
           <div className="card table-wrap">
             <div className="card-header">
               <div>
-                <div className="card-title">Rekap Kehadiran</div>
-                <div className="card-sub">Status per kelas — {filterTanggal || 'Semua tanggal'}</div>
+                <div className="card-title">{t.dashboard.attendanceTableTitle}</div>
+                <div className="card-sub">{t.dashboard.attendanceTableSub} — {filterTanggal || t.dashboard.allDates}</div>
               </div>
-              <button className="view-btn" onClick={() => onNavigate?.('attendance')}>Detail</button>
+              <button className="view-btn" onClick={() => onNavigate?.('presensi')}>{t.dashboard.detail}</button>
             </div>
             {loading ? (
               <div>
@@ -557,17 +568,17 @@ export default function DashboardPage({ onNavigate }) {
                 ))}
               </div>
             ) : rekapKelas.length === 0 ? (
-              <div className="no-data">Tidak ada data presensi untuk filter ini</div>
+              <div className="no-data">{t.dashboard.noData}</div>
             ) : (
               <table>
                 <thead>
                   <tr>
-                    <th>Kelas</th>
-                    <th>Hadir</th>
-                    <th>Alpa</th>
-                    <th>I/S</th>
-                    <th>%</th>
-                    <th>Status</th>
+                    <th>{t.dashboard.colClass}</th>
+                    <th>{t.dashboard.colPresent}</th>
+                    <th>{t.dashboard.colAbsent}</th>
+                    <th>{t.dashboard.colIS}</th>
+                    <th>{t.dashboard.colPct}</th>
+                    <th>{t.dashboard.colStatus}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -584,7 +595,7 @@ export default function DashboardPage({ onNavigate }) {
                         {d.izin + d.sakit}
                       </td>
                       <td style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 700 }}>{d.pct}%</td>
-                      <td>{statusPill(d.pct)}</td>
+                      <td>{statusPill(d.pct, t)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -597,9 +608,9 @@ export default function DashboardPage({ onNavigate }) {
 
             {/* Summary Bulanan */}
             <div className="alert-card">
-              <div className="alert-label">Ringkasan Bulan Ini</div>
+              <div className="alert-label">{t.dashboard.monthSummary}</div>
               <div className="alert-title">
-                {new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+                {new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID', { month: 'long', year: 'numeric' })}
               </div>
               {loading ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
@@ -611,19 +622,19 @@ export default function DashboardPage({ onNavigate }) {
                   <div className="alert-stats">
                     <div className="alert-stat">
                       <div className="alert-stat-val">{hadirMonth}</div>
-                      <div className="alert-stat-lbl">Hadir</div>
+                      <div className="alert-stat-lbl">{t.dashboard.present}</div>
                     </div>
                     <div className="alert-stat">
                       <div className="alert-stat-val">{alpaMonth}</div>
-                      <div className="alert-stat-lbl">Alpa</div>
+                      <div className="alert-stat-lbl">{t.dashboard.absent}</div>
                     </div>
                     <div className="alert-stat">
                       <div className="alert-stat-val">{izinMonth}</div>
-                      <div className="alert-stat-lbl">Izin/Sakit</div>
+                      <div className="alert-stat-lbl">{t.dashboard.sickLeave}</div>
                     </div>
                     <div className="alert-stat">
                       <div className="alert-stat-val">{presensiMonth.length}</div>
-                      <div className="alert-stat-lbl">Total</div>
+                      <div className="alert-stat-lbl">{t.dashboard.total}</div>
                     </div>
                   </div>
                 </>
@@ -632,17 +643,17 @@ export default function DashboardPage({ onNavigate }) {
 
             {/* Quick Actions */}
             <div className="card" style={{ padding: '16px' }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 12 }}>Aksi Cepat</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 12 }}>{t.dashboard.quickActions}</div>
               <div className="quick-actions">
                 {[
-                  { icon: '📋', label: 'Input Presensi', page: 'attendance' },
-                  { icon: '📊', label: 'Laporan',        page: 'attendance' },
-                  { icon: '👤', label: 'Tambah Siswa',   page: 'students'   },
-                  { icon: '🎓', label: 'Kelola Kelas',   page: 'classes'    },
+                  { icon: '📋', labelKey: 'inputAttendance', page: 'presensi' },
+                  { icon: '📊', labelKey: 'report',          page: 'presensi' },
+                  { icon: '👤', labelKey: 'addStudent',      page: 'students' },
+                  { icon: '🎓', labelKey: 'manageClasses',   page: 'classes'  },
                 ].map(a => (
-                  <button key={a.label} className="qa-btn" onClick={() => onNavigate?.(a.page)}>
+                  <button key={a.labelKey} className="qa-btn" onClick={() => onNavigate?.(a.page)}>
                     <span className="qa-icon">{a.icon}</span>
-                    <span className="qa-label">{a.label}</span>
+                    <span className="qa-label">{t.dashboard[a.labelKey]}</span>
                   </button>
                 ))}
               </div>
@@ -650,7 +661,7 @@ export default function DashboardPage({ onNavigate }) {
 
             {/* Aktivitas Terkini */}
             <div className="card" style={{ padding: '18px 20px' }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 14 }}>Aktivitas Terkini</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 14 }}>{t.dashboard.recentActivity}</div>
               {loading ? (
                 [1,2,3].map(i => (
                   <div key={i} className="activity-item">
@@ -662,7 +673,7 @@ export default function DashboardPage({ onNavigate }) {
                   </div>
                 ))
               ) : recentActivity.length === 0 ? (
-                <div className="no-data" style={{ padding: '20px 0' }}>Belum ada aktivitas</div>
+                <div className="no-data" style={{ padding: '20px 0' }}>{t.dashboard.noActivity}</div>
               ) : (
                 recentActivity.map((a, i) => (
                   <div key={i} className="activity-item">

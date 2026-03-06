@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
 import ConfirmModal from './ConfirmModal';
 import { apiGet, apiPost, apiPut, apiDelete } from './api';
+import { useLanguage } from './LanguageContext';
 
 const GOOGLE_MAPS_API_KEY = 'AIzaSyBf69hIyiDY-ugwbTioB7cPeE8HfRDUE1s';
 
@@ -135,6 +136,7 @@ function MiniMap({ lat, lng, radius, height = 150 }) {
 }
 
 export default function LokasiPage() {
+  const { t } = useLanguage();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -225,12 +227,12 @@ export default function LokasiPage() {
 
   return (
     <div>
-      <ConfirmModal open={confirmId !== null} message="Lokasi yang dihapus tidak dapat dikembalikan."
+      <ConfirmModal open={confirmId !== null} message={t.lokasi.deleteMsg}
         onConfirm={handleDelete} onCancel={() => setConfirmId(null)} loading={deleting} />
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
         <div>
-          <h2 style={{ margin:0, fontSize:20, fontWeight:700, color:'#1e293b' }}>Keterangan Absen & Lokasi</h2>
-          <p style={{ margin:'4px 0 0', fontSize:13, color:'#64748b' }}>Kelola lokasi yang diizinkan untuk presensi siswa</p>
+          <h2 style={{ margin:0, fontSize:20, fontWeight:700, color:'#1e293b' }}>{t.lokasi.title}</h2>
+          <p style={{ margin:'4px 0 0', fontSize:13, color:'#64748b' }}>{t.lokasi.subtitle}</p>
         </div>
         <button onClick={() => { setForm(emptyForm); setEditId(null); setShowForm(!showForm); setErrors({}); }}
           style={{ display:'flex', alignItems:'center', gap:6, padding:'10px 18px',
@@ -238,7 +240,7 @@ export default function LokasiPage() {
             color:'#fff', border:'none', borderRadius:10, cursor:'pointer', fontWeight:600, fontSize:13,
             boxShadow: showForm ? 'none' : '0 2px 8px rgba(29,78,216,0.3)' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d={showForm ? "M6 18L18 6M6 6l12 12" : "M12 5v14M5 12h14"} /></svg>
-          {showForm ? 'Tutup' : 'Tambah Lokasi'}
+          {showForm ? t.lokasi.close : t.lokasi.addBtn}
         </button>
       </div>
       {error && <div style={{ padding:'10px 16px', borderRadius:8, background:'#fef2f2', border:'1px solid #fecaca', color:'#dc2626', fontSize:13, marginBottom:14, fontWeight:500 }}>{error}</div>}
@@ -298,11 +300,11 @@ export default function LokasiPage() {
           </div>
           <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
             <button type="button" onClick={() => { setShowForm(false); setEditId(null); setForm(emptyForm); setErrors({}); }}
-              style={{ padding:'9px 20px', borderRadius:8, border:'1px solid #e2e8f0', background:'#f8fafc', cursor:'pointer', fontSize:13, fontWeight:600, color:'#64748b' }}>Batal</button>
+              style={{ padding:'9px 20px', borderRadius:8, border:'1px solid #e2e8f0', background:'#f8fafc', cursor:'pointer', fontSize:13, fontWeight:600, color:'#64748b' }}>{t.lokasi.cancel}</button>
             <button type="submit" disabled={saving}
               style={{ padding:'9px 24px', borderRadius:8, border:'none', cursor:'pointer', fontSize:13, fontWeight:600,
                 background: saving ? '#94a3b8' : 'linear-gradient(135deg,#1d4ed8,#2563eb)', color:'#fff', boxShadow:'0 2px 8px rgba(29,78,216,0.3)' }}>
-              {saving ? 'Menyimpan...' : (editId ? 'Update' : 'Simpan')}
+              {saving ? t.lokasi.saving : (editId ? t.lokasi.update : t.lokasi.save)}
             </button>
           </div>
         </form>

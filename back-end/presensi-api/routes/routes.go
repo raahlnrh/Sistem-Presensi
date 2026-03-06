@@ -22,6 +22,20 @@ func SetupRoutes(r *gin.Engine) {
 		api.PUT("/role/:id", controllers.UpdateRole)
 		api.DELETE("/role/:id", controllers.DeleteRole)
 
+		// Permission
+		api.GET("/permission", controllers.GetPermission)
+		api.GET("/permission/:id", controllers.GetPermissionByID)
+		api.POST("/permission", controllers.CreatePermission)
+		api.POST("/permission/sync", controllers.SyncPermissions)
+		api.PUT("/permission/:id", controllers.UpdatePermission)
+		api.DELETE("/permission/:id", controllers.DeletePermission)
+
+		// Role Permissions
+		api.GET("/role/:id/permissions", controllers.GetRolePermissions)
+		api.POST("/role/:id/permissions", controllers.AssignPermissionsToRole)
+		api.DELETE("/role/:id/permissions/:permissionId", controllers.RemovePermissionFromRole)
+		api.GET("/role/:id/permissions-list", controllers.GetPermissionsByRole)
+
 		// Users
 		api.GET("/users", controllers.GetUsers)
 		api.GET("/users/:id", controllers.GetUserByID)
@@ -48,12 +62,14 @@ func SetupRoutes(r *gin.Engine) {
 		api.GET("/tahun-ajaran/:id", controllers.GetTahunAjaranByID)
 		api.POST("/tahun-ajaran", controllers.CreateTahunAjaran)
 		api.PUT("/tahun-ajaran/:id", controllers.UpdateTahunAjaran)
+		api.PUT("/tahun-ajaran/:id/aktifkan-genap", controllers.AktifkanSemesterGenap)
 		api.DELETE("/tahun-ajaran/:id", controllers.DeleteTahunAjaran)
 
 		// Kelas
 		api.GET("/kelas", controllers.GetKelas)
 		api.GET("/kelas/:id", controllers.GetKelasByID)
 		api.POST("/kelas", controllers.CreateKelas)
+		api.POST("/kelas/pindah-semester", controllers.PindahSemesterGenap)
 		api.PUT("/kelas/:id", controllers.UpdateKelas)
 		api.DELETE("/kelas/:id", controllers.DeleteKelas)
 
@@ -68,6 +84,7 @@ func SetupRoutes(r *gin.Engine) {
 		api.GET("/jam-pelajaran", controllers.GetJamPelajaran)
 		api.GET("/jam-pelajaran/:id", controllers.GetJamPelajaranByID)
 		api.POST("/jam-pelajaran", controllers.CreateJamPelajaran)
+		api.POST("/jam-pelajaran/bulk-replace", controllers.BulkReplaceJamPelajaran)
 		api.PUT("/jam-pelajaran/:id", controllers.UpdateJamPelajaran)
 		api.DELETE("/jam-pelajaran/:id", controllers.DeleteJamPelajaran)
 
@@ -82,6 +99,7 @@ func SetupRoutes(r *gin.Engine) {
 		// Presensi — route spesifik harus didaftarkan SEBELUM route dengan :id
 		api.POST("/presensi/buka", controllers.BukaPresensi)
 		api.POST("/presensi/cutoff", controllers.CutoffPresensi)
+		api.PUT("/presensi/sesi/batas-waktu", controllers.UpdateBatasWaktuSesi)
 		api.DELETE("/presensi/sesi", controllers.DeleteSesiPresensi)
 		api.GET("/presensi/kelas/:id_kelas/jadwal/:id_jadwal", controllers.GetPresensiByKelasJadwal)
 		api.GET("/presensi/sesi-siswa/:id_siswa", controllers.GetPresensiSesiSiswa)
@@ -107,5 +125,15 @@ func SetupRoutes(r *gin.Engine) {
 		api.PUT("/lokasi/:id", controllers.UpdateLokasi)
 		api.DELETE("/lokasi/:id", controllers.DeleteLokasi)
 		api.POST("/lokasi/validasi", controllers.ValidasiLokasiHandler)
+
+		// Kenaikan Kelas & Riwayat
+		api.GET("/siswa/kelas/:id_kelas", controllers.GetSiswaByKelas)
+		api.GET("/riwayat-kelas/siswa/:id_siswa", controllers.GetRiwayatKelasBySiswa)
+		api.POST("/kenaikan-kelas", controllers.ProsesKenaikanKelas)
+
+		// Riwayat Presensi (arsip presensi dari tahun ajaran lama)
+		api.GET("/riwayat-presensi/siswa/:id_siswa", controllers.GetRiwayatPresensiBySiswa)
+		api.GET("/riwayat-presensi/tahun-ajaran/:id_tahun_ajaran", controllers.GetRiwayatPresensiByTahunAjaran)
+		api.GET("/riwayat-presensi/rekap", controllers.RekapRiwayatPresensi)
 	}
 }

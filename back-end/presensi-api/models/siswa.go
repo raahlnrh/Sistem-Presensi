@@ -15,6 +15,7 @@ type Siswa struct {
 	NamaOrangTua       string     `gorm:"column:nama_orangtua;type:varchar(100)" json:"nama_orangtua"`
 	PekerjaanOrangTua  string     `gorm:"column:pekerjaan_orangtua;type:varchar(100)" json:"pekerjaan_orangtua"`
 	PendidikanOrangTua string     `gorm:"column:pendidikan_orangtua;type:varchar(100)" json:"pendidikan_orangtua"`
+	Email              string     `gorm:"column:email;type:varchar(100)" json:"email"`
 	IDKelas            uint       `gorm:"column:id_kelas" json:"id_kelas"`
 	CreatedAt          time.Time  `gorm:"column:created_at" json:"created_at"`
 	UpdatedAt          time.Time  `gorm:"column:updated_at" json:"updated_at"`

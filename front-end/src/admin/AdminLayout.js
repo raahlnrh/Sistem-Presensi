@@ -1,40 +1,11 @@
 ﻿import React, { useState, useEffect } from 'react';
-
-const navGroups = [
-  {
-    label: 'Umum',
-    items: [
-      { key: 'dashboard', label: 'Dashboard', icon: 'M3 3h7v7H3zm11 0h7v7h-7zm0 11h7v7h-7zM3 14h7v7H3z' },
-      { key: 'school', label: 'School Profile', icon: 'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z' },
-    ],
-  },
-  {
-    label: 'Master Data',
-    items: [
-      { key: 'role', label: 'Role', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' },
-      { key: 'users', label: 'Users', icon: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z' },
-      { key: 'teachers', label: 'Guru', icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75' },
-      { key: 'students', label: 'Siswa', icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75' },
-    ],
-  },
-  {
-    label: 'Akademik',
-    items: [
-      { key: 'tahun-ajaran', label: 'Tahun Ajaran', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
-      { key: 'classes', label: 'Kelas', icon: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
-      { key: 'mata-pelajaran', label: 'Mata Pelajaran', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
-      { key: 'jam-pelajaran', label: 'Jam Pelajaran', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
-      { key: 'jadwal-pelajaran', label: 'Jadwal', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
-      { key: 'presensi', label: 'Presensi', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
-      { key: 'informasi', label: 'Informasi', icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-      { key: 'lokasi', label: 'Lokasi', icon: 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0zM12 10a3 3 0 100-6 3 3 0 000 6z' },
-    ],
-  },
-];
+import { useLanguage } from './LanguageContext';
+import { getAllowedNavKeys } from './permissionConfig';
 
 const SIDEBAR_W = 220;
 
-export default function AdminLayout({ page, setPage, onLogout, role, profile, userData, children }) {
+export default function AdminLayout({ page, setPage, onLogout, role, profile, userData, permissions = [], children }) {
+  const { lang, setLang, t } = useLanguage();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -46,23 +17,72 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
     ? 'linear-gradient(135deg,#f59e0b,#ef4444)'
     : 'linear-gradient(135deg,#1d4ed8,#0ea5e9)';
 
-  const guruAllowedKeys = ['dashboard', 'presensi', 'jadwal-pelajaran', 'informasi'];
+  // Build navGroups from translations
+  const navGroups = [
+    {
+      labelKey: 'umum',
+      items: [
+        { key: 'dashboard', icon: 'M3 3h7v7H3zm11 0h7v7h-7zm0 11h7v7h-7zM3 14h7v7H3z' },
+        { key: 'school', icon: 'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z' },
+      ],
+    },
+    {
+      labelKey: 'masterData',
+      items: [
+        { key: 'role', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' },
+        { key: 'users', icon: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z' },
+        { key: 'teachers', icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75' },
+        { key: 'students', icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75' },
+      ],
+    },
+    {
+      labelKey: 'akademik',
+      items: [
+        { key: 'tahun-ajaran', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+        { key: 'classes', icon: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
+        { key: 'kenaikan-kelas', icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
+        { key: 'mata-pelajaran', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
+        { key: 'jam-pelajaran', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+        { key: 'jadwal-pelajaran', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
+        { key: 'presensi', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
+        { key: 'riwayat-presensi', icon: 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4' },
+        { key: 'informasi', icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+        { key: 'lokasi', icon: 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0zM12 10a3 3 0 100-6 3 3 0 000 6z' },
+      ],
+    },
+  ];
 
-  const filteredNavGroups = role === 'guru'
-    ? navGroups
-        .map(group => ({ ...group, items: group.items.filter(item => guruAllowedKeys.includes(item.key)) }))
-        .filter(group => group.items.length > 0)
-    : navGroups;
+  // Permission-to-NavKey mapping: imported from centralized config
+  // Lihat permissionConfig.js untuk menambah permission baru
+
+  // Build allowed nav keys from user's permissions using centralized config
+  const allowedNavKeys = getAllowedNavKeys(permissions);
+
+  // Jika ada permission data, gunakan permission tersebut untuk filter menu
+  // Jika tidak ada permission data (user lama/migrasi), admin bisa akses semua
+  const isAdmin = role === 'admin';
+  const hasPermissionData = permissions.length > 0;
+
+  const filteredNavGroups = (isAdmin && !hasPermissionData)
+    ? navGroups  // Admin tanpa permission data = akses semua (backward compatibility)
+    : navGroups
+        .map(group => ({
+          ...group,
+          items: group.items.filter(item =>
+            allowedNavKeys.has(item.key)  // Semua role (termasuk admin) ikuti permission
+          )
+        }))
+        .filter(group => group.items.length > 0);
 
   const allFilteredItems = filteredNavGroups.flatMap(g => g.items);
-  const pageLabel = (allFilteredItems.find(n => n.key === page) || {}).label || 'Dashboard';
+  const pageLabel = t.navItems[page] || t.navItems['dashboard'];
 
   // Handle resize
   useEffect(() => {
     const handleResize = () => {
       const mobile = window.innerWidth < 768;
       setIsMobile(mobile);
-      if (!mobile) setSidebarOpen(false); // reset drawer when going desktop
+      if (!mobile) setSidebarOpen(false);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -124,12 +144,12 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
         flexDirection: 'column', gap: 0, overflowY: 'auto'
       }}>
         {filteredNavGroups.map((group, gi) => (
-          <div key={group.label}>
+          <div key={group.labelKey}>
             <div style={{
               fontSize: 9, fontWeight: 800, color: '#94a3b8',
               textTransform: 'uppercase', letterSpacing: 1, padding: '10px 12px 4px'
             }}>
-              {group.label}
+              {t.navGroups[group.labelKey]}
             </div>
             {group.items.map(item => {
               const active = page === item.key;
@@ -152,7 +172,7 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
                     strokeLinecap="round" strokeLinejoin="round">
                     <path d={item.icon} />
                   </svg>
-                  {item.label}
+                  {t.navItems[item.key]}
                 </button>
               );
             })}
@@ -296,7 +316,7 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
                   <path strokeLinecap="round" d="M21 21l-4.35-4.35" />
                 </svg>
                 <input
-                  placeholder="Search..."
+                  placeholder={t.search}
                   style={{
                     border: 'none', outline: 'none', fontSize: 13,
                     color: '#64748b', background: 'transparent', width: 160
@@ -304,6 +324,38 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
                 />
               </div>
             )}
+
+            {/* ── Language Toggle ── */}
+            <button
+              onClick={() => setLang(lang === 'id' ? 'en' : 'id')}
+              title={lang === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 5,
+                padding: '6px 11px', borderRadius: 8, cursor: 'pointer',
+                border: '1.5px solid #e2e8f0',
+                background: lang === 'en' ? 'linear-gradient(135deg,#1d4ed8,#0ea5e9)' : '#f8faff',
+                color: lang === 'en' ? '#fff' : '#475569',
+                fontWeight: 700, fontSize: 12, fontFamily: 'inherit',
+                transition: 'all 0.2s',
+                flexShrink: 0,
+              }}
+              onMouseEnter={e => {
+                if (lang !== 'en') {
+                  e.currentTarget.style.background = '#eff6ff';
+                  e.currentTarget.style.borderColor = '#bfdbfe';
+                  e.currentTarget.style.color = '#1d4ed8';
+                }
+              }}
+              onMouseLeave={e => {
+                if (lang !== 'en') {
+                  e.currentTarget.style.background = '#f8faff';
+                  e.currentTarget.style.borderColor = '#e2e8f0';
+                  e.currentTarget.style.color = '#475569';
+                }
+              }}
+            >
+              🌐 {lang === 'id' ? 'ID' : 'EN'}
+            </button>
 
             {/* Notification bell */}
             <button style={{
@@ -367,9 +419,11 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
                   d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </div>
-            <div style={{ fontWeight: 800, fontSize: 17, color: '#1e293b', marginBottom: 2 }}>Konfirmasi Logout</div>
+            <div style={{ fontWeight: 800, fontSize: 17, color: '#1e293b', marginBottom: 2 }}>
+              {t.logout.title}
+            </div>
             <div style={{ fontSize: 13.5, color: '#64748b', textAlign: 'center', lineHeight: 1.6 }}>
-              Apakah Anda yakin ingin keluar dari sistem?
+              {t.logout.message}
             </div>
             <div style={{ display: 'flex', gap: 10, marginTop: 18, width: '100%' }}>
               <button
@@ -382,7 +436,7 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
                 onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
               >
-                Batal
+                {t.logout.cancel}
               </button>
               <button
                 onClick={() => { setShowLogoutModal(false); onLogout(); }}
@@ -395,7 +449,7 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
                 onMouseEnter={e => e.currentTarget.style.opacity = '0.88'}
                 onMouseLeave={e => e.currentTarget.style.opacity = '1'}
               >
-                Ya, Keluar
+                {t.logout.confirm}
               </button>
             </div>
           </div>

@@ -63,3 +63,21 @@ func DeleteJamPelajaran(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Jam Pelajaran berhasil dihapus"})
 }
+
+// BulkReplaceJamPelajaran replaces all jam_pelajaran with the provided list
+func BulkReplaceJamPelajaran(c *gin.Context) {
+	var items []models.JamPelajaran
+	if err := c.ShouldBindJSON(&items); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if len(items) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Data tidak boleh kosong"})
+		return
+	}
+	if err := services.BulkReplaceJamPelajaran(items); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Jam Pelajaran berhasil diperbarui secara massal"})
+}

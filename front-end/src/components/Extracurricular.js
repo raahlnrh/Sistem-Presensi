@@ -490,7 +490,7 @@ export default function Extracurricular() {
               Daftarkan dirimu sekarang — <strong>pendaftaran dibuka setiap awal semester.</strong>
             </p>
           </div>
-        </div>
+        </div>  
       </section>
     </>
   );
