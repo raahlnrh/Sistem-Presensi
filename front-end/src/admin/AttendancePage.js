@@ -85,26 +85,26 @@
 //   return UPLOADS + '/' + path.replace(/^\//, '');
 // }
 
-// Konversi datetime input (lokal) ke ISO string dengan timezone offset lokal yang benar
-// Menghindari masalah timezone offset UTC yang otomatis di .toISOString()
-function datetimeToISOWithLocalTimezone(dateStr) {
-  if (!dateStr) return null;
-  const date = new Date(dateStr);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const seconds = String(date.getSeconds()).padStart(2, '0');
+// // Konversi datetime input (lokal) ke ISO string dengan timezone offset lokal yang benar
+// // Menghindari masalah timezone offset UTC yang otomatis di .toISOString()
+// function datetimeToISOWithLocalTimezone(dateStr) {
+//   if (!dateStr) return null;
+//   const date = new Date(dateStr);
+//   const year = date.getFullYear();
+//   const month = String(date.getMonth() + 1).padStart(2, '0');
+//   const day = String(date.getDate()).padStart(2, '0');
+//   const hours = String(date.getHours()).padStart(2, '0');
+//   const minutes = String(date.getMinutes()).padStart(2, '0');
+//   const seconds = String(date.getSeconds()).padStart(2, '0');
 
-  const offset = -date.getTimezoneOffset();
-  const offsetHours = Math.floor(Math.abs(offset) / 60);
-  const offsetMinutes = Math.abs(offset) % 60;
-  const offsetSign = offset >= 0 ? '+' : '-';
-  const offsetStr = offsetSign + String(offsetHours).padStart(2, '0') + ':' + String(offsetMinutes).padStart(2, '0');
+//   const offset = -date.getTimezoneOffset();
+//   const offsetHours = Math.floor(Math.abs(offset) / 60);
+//   const offsetMinutes = Math.abs(offset) % 60;
+//   const offsetSign = offset >= 0 ? '+' : '-';
+//   const offsetStr = offsetSign + String(offsetHours).padStart(2, '0') + ':' + String(offsetMinutes).padStart(2, '0');
 
-  return year + '-' + month + '-' + day + 'T' + hours + ':' + minutes + ':' + seconds + offsetStr;
-}
+//   return year + '-' + month + '-' + day + 'T' + hours + ':' + minutes + ':' + seconds + offsetStr;
+// }
 
 // // ─── Helper Components ─────────────────────────────────────────────────────────
 
@@ -2164,9 +2164,163 @@ import React, {
   useCallback,
   useRef
 } from 'react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const API = 'http://localhost:8080/api';
 const UPLOADS = 'http://localhost:8080';
+
+// Konversi datetime input (lokal) ke ISO string dengan timezone offset lokal yang benar
+function datetimeToISOWithLocalTimezone(dateStr) {
+  if (!dateStr) return null;
+  const date = new Date(dateStr);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+  const offset = -date.getTimezoneOffset();
+  const offsetHours = Math.floor(Math.abs(offset) / 60);
+  const offsetMinutes = Math.abs(offset) % 60;
+  const offsetSign = offset >= 0 ? '+' : '-';
+  const offsetStr = offsetSign + String(offsetHours).padStart(2, '0') + ':' + String(offsetMinutes).padStart(2, '0');
+  return year + '-' + month + '-' + day + 'T' + hours + ':' + minutes + ':' + seconds + offsetStr;
+}
+
+// ─── PDF Export Function ───────────────────────────────────────────────────────
+function exportToPDF(record, siswaList) {
+  var doc = new jsPDF();
+  var pageWidth = doc.internal.pageSize.getWidth();
+
+  // Header
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text('LAPORAN PRESENSI SISWA', pageWidth / 2, 20, {
+    align: 'center'
+  });
+
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'normal');
+  doc.text('SMA Negeri 1 Payangan', pageWidth / 2, 28, {
+    align: 'center'
+  });
+
+  // Line separator
+  doc.setLineWidth(0.5);
+  doc.line(14, 33, pageWidth - 14, 33);
+
+  // Info Section
+  doc.setFontSize(11);
+  var yPos = 42;
+  var tanggalAbsen = siswaList[0] ? siswaList[0].tanggal_absen : null;
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('Kelas:', 14, yPos);
+  doc.setFont('helvetica', 'normal');
+  doc.text(record.namaKelas || '-', 45, yPos);
+
+  yPos += 7;
+  doc.setFont('helvetica', 'bold');
+  doc.text('Jadwal:', 14, yPos);
+  doc.setFont('helvetica', 'normal');
+  doc.text(record.namaJadwal || '-', 45, yPos);
+
+  yPos += 7;
+  doc.setFont('helvetica', 'bold');
+  doc.text('Tanggal:', 14, yPos);
+  doc.setFont('helvetica', 'normal');
+  doc.text(formatDate(tanggalAbsen), 45, yPos);
+
+  // Stats
+  yPos += 12;
+  var hadir = siswaList.filter(function (s) {
+    return s.status === 'Hadir';
+  }).length;
+  var izin = siswaList.filter(function (s) {
+    return s.status === 'Izin';
+  }).length;
+  var sakit = siswaList.filter(function (s) {
+    return s.status === 'Sakit';
+  }).length;
+  var alpa = siswaList.filter(function (s) {
+    return s.status === 'Alpa';
+  }).length;
+  var belumAbsen = siswaList.filter(function (s) {
+    return s.status === 'Belum Absen';
+  }).length;
+  var total = siswaList.length;
+  var pct = total > 0 ? Math.round((hadir / total) * 100) : 0;
+
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Rekap Kehadiran:', 14, yPos);
+  doc.setFont('helvetica', 'normal');
+  yPos += 6;
+  doc.text('Hadir: ' + hadir + '  |  Izin: ' + izin + '  |  Sakit: ' + sakit + '  |  Alpa: ' + alpa + '  |  Belum Absen: ' + belumAbsen + '  |  Total: ' + total + '  |  Kehadiran: ' + pct + '%', 14, yPos);
+
+  // Table
+  yPos += 10;
+  var tableData = siswaList.map(function (s, i) {
+    return [
+      i + 1,
+      s.nisn || '-',
+      s.nama_siswa || '-',
+      s.status || '-',
+      formatTime(s.waktu_absen)
+    ];
+  });
+
+  autoTable(doc, {
+    startY: yPos,
+    head: [
+      ['No', 'NISN', 'Nama Siswa', 'Status', 'Waktu Absen']
+    ],
+    body: tableData,
+    styles: {
+      fontSize: 9,
+      cellPadding: 3
+    },
+    headStyles: {
+      fillColor: [29, 78, 216],
+      textColor: 255,
+      fontStyle: 'bold'
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252]
+    },
+    columnStyles: {
+      0: {
+        cellWidth: 12,
+        halign: 'center'
+      },
+      1: {
+        cellWidth: 30
+      },
+      2: {
+        cellWidth: 70
+      },
+      3: {
+        cellWidth: 25,
+        halign: 'center'
+      },
+      4: {
+        cellWidth: 30,
+        halign: 'center'
+      }
+    }
+  });
+
+  // Footer
+  var finalY = (doc.lastAutoTable && doc.lastAutoTable.finalY) || yPos;
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'italic');
+  doc.text('Dicetak pada: ' + new Date().toLocaleString('id-ID'), 14, finalY + 15);
+
+  // Save PDF
+  var filename = 'Presensi_' + (record.namaKelas || 'Kelas').replace(/\s+/g, '_') + '_' + (record.tanggal || new Date().toISOString().split('T')[0]) + '.pdf';
+  doc.save(filename);
+}
 
 // ─── Status Config ─────────────────────────────────────────────────────────────
 
@@ -2866,27 +3020,58 @@ function DetailView(props) {
         }, 'Daftar dan edit status kehadiran siswa untuk sesi ini')
       ),
 
-      // Cut-Off button
-      belumAbsen > 0 ? React.createElement('button', {
-        onClick: handleCutoffClick,
-        disabled: cutoffing,
-        title: 'Tandai semua siswa \'Belum Absen\' menjadi Alpa',
-        style: {
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '10px 18px',
-          background: cutoffing ? '#e2e8f0' : 'linear-gradient(135deg,#dc2626,#ef4444)',
-          color: cutoffing ? '#94a3b8' : '#fff',
-          border: 'none',
-          borderRadius: 10,
-          fontWeight: 700,
-          fontSize: 12,
-          cursor: cutoffing ? 'not-allowed' : 'pointer',
-          boxShadow: cutoffing ? 'none' : '0 3px 10px rgba(220,38,38,0.3)',
-          transition: 'all 0.2s',
-        }
-      }, '\uD83D\uDD34 ' + (cutoffing ? 'Memproses...' : 'Cut-Off (' + belumAbsen + ' siswa)')) : null
+      // Cut-Off button and PDF Export
+      React.createElement('div', {
+          style: {
+            display: 'flex',
+            gap: 8,
+            flexWrap: 'wrap'
+          }
+        },
+        // PDF Export button
+        React.createElement('button', {
+          onClick: function () {
+            exportToPDF(record, record.siswa);
+          },
+          title: 'Export ke PDF',
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '10px 18px',
+            background: 'linear-gradient(135deg,#059669,#10b981)',
+            color: '#fff',
+            border: 'none',
+            borderRadius: 10,
+            fontWeight: 700,
+            fontSize: 12,
+            cursor: 'pointer',
+            boxShadow: '0 3px 10px rgba(5,150,105,0.3)',
+            transition: 'all 0.2s',
+          }
+        }, '\uD83D\uDCC4 Export PDF'),
+        // Cut-Off button
+        belumAbsen > 0 ? React.createElement('button', {
+          onClick: handleCutoffClick,
+          disabled: cutoffing,
+          title: 'Tandai semua siswa \'Belum Absen\' menjadi Alpa',
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '10px 18px',
+            background: cutoffing ? '#e2e8f0' : 'linear-gradient(135deg,#dc2626,#ef4444)',
+            color: cutoffing ? '#94a3b8' : '#fff',
+            border: 'none',
+            borderRadius: 10,
+            fontWeight: 700,
+            fontSize: 12,
+            cursor: cutoffing ? 'not-allowed' : 'pointer',
+            boxShadow: cutoffing ? 'none' : '0 3px 10px rgba(220,38,38,0.3)',
+            transition: 'all 0.2s',
+          }
+        }, '\uD83D\uDD34 ' + (cutoffing ? 'Memproses...' : 'Cut-Off (' + belumAbsen + ' siswa)')) : null
+      )
     ),
 
     // Info Sesi
@@ -3236,6 +3421,24 @@ export default function AttendancePage(props) {
   var setOverrideLuarJadwal = _olj[1];
   // ─────────────────────────────────────────────────────────────────────────
 
+  // ─── NEW: state untuk tab dan sesi selesai ────────────────────────────────
+  var _tab = useState('aktif'); // 'aktif' atau 'selesai'
+  var activeTab = _tab[0];
+  var setActiveTab = _tab[1];
+
+  var _sesSelesai = useState([]);
+  var sessionsSelesai = _sesSelesai[0];
+  var setSessionsSelesai = _sesSelesai[1];
+
+  var _loadSelesai = useState(false);
+  var loadingSelesai = _loadSelesai[0];
+  var setLoadingSelesai = _loadSelesai[1];
+
+  var _hasLoadedSelesai = useState(false);
+  var hasLoadedSelesai = _hasLoadedSelesai[0];
+  var setHasLoadedSelesai = _hasLoadedSelesai[1];
+  // ─────────────────────────────────────────────────────────────────────────
+
   var _form = useState({
     id_kelas: '',
     id_jadwal: '',
@@ -3328,7 +3531,7 @@ export default function AttendancePage(props) {
       }).catch(function () {
         return [];
       }),
-      fetch(API + '/presensi').then(function (r) {
+      fetch(API + '/presensi/aktif').then(function (r) {
         return r.json();
       }).catch(function () {
         return [];
@@ -3369,7 +3572,7 @@ export default function AttendancePage(props) {
   }, [buildSessions]);
 
   var reloadSessions = useCallback(function () {
-    return fetch(API + '/presensi').then(function (r) {
+    return fetch(API + '/presensi/aktif').then(function (r) {
       return r.json();
     }).catch(function () {
       return [];
@@ -3378,6 +3581,30 @@ export default function AttendancePage(props) {
       setSessions(buildSessions(presensiSafe, jadwalList, kelasList, mapelList, jamList));
     });
   }, [buildSessions, jadwalList, kelasList, mapelList, jamList]);
+
+  // ─── NEW: Load finished sessions ─────────────────────────────────────────────
+  var loadFinishedSessions = useCallback(function () {
+    setLoadingSelesai(true);
+    return fetch(API + '/presensi/selesai').then(function (r) {
+      return r.json();
+    }).catch(function () {
+      return [];
+    }).then(function (presensiData) {
+      var presensiSafe = Array.isArray(presensiData) ? presensiData : [];
+      setSessionsSelesai(buildSessions(presensiSafe, jadwalList, kelasList, mapelList, jamList));
+      setHasLoadedSelesai(true);
+    }).finally(function () {
+      setLoadingSelesai(false);
+    });
+  }, [buildSessions, jadwalList, kelasList, mapelList, jamList]);
+
+  // Load finished sessions when tab changes (only once)
+  useEffect(function () {
+    if (activeTab === 'selesai' && !hasLoadedSelesai && !loadingSelesai) {
+      loadFinishedSessions();
+    }
+  }, [activeTab, hasLoadedSelesai, loadingSelesai, loadFinishedSessions]);
+  // ─────────────────────────────────────────────────────────────────────────────
 
   var namaMapel = function (id) {
     var m = mapelList.find(function (m) {
@@ -3764,9 +3991,15 @@ export default function AttendancePage(props) {
     boxSizing: 'border-box',
   };
 
+  // Hitung lokasi valid (memiliki koordinat dan radius valid) untuk mode "Di Dalam"
+  var validLokasiCount = lokasiList.filter(function (lok) {
+    return lok.latitude !== 0 && lok.longitude !== 0 && lok.radius > 0;
+  }).length;
+
   // ─── NEW: canBuka sekarang juga mempertimbangkan validasi hari ────────────
+  // Di Dalam requires at least one valid lokasi to be available and selected
   var canBuka = form.id_kelas && form.id_jadwal &&
-    (form.tipe_lokasi === 'di_luar' || (form.tipe_lokasi === 'di_dalam' && form.id_keterangan_absen)) &&
+    (form.tipe_lokasi === 'di_luar' || (form.tipe_lokasi === 'di_dalam' && form.id_keterangan_absen && validLokasiCount > 0)) &&
     (sesuaiHari || overrideLuarJadwal);
   // ─────────────────────────────────────────────────────────────────────────
 
@@ -3806,7 +4039,12 @@ export default function AttendancePage(props) {
     }, jadwalLabel(j));
   });
 
-  var lokasiOptions = lokasiList.map(function (lok) {
+  // Filter lokasi yang memiliki koordinat valid (tidak 0,0) untuk mode "Di Dalam Sekolah"
+  var validLokasiList = lokasiList.filter(function (lok) {
+    return lok.latitude !== 0 && lok.longitude !== 0 && lok.radius > 0;
+  });
+
+  var lokasiOptions = validLokasiList.map(function (lok) {
     return React.createElement('option', {
         key: lok.id_keterangan_absen,
         value: lok.id_keterangan_absen
@@ -4007,6 +4245,8 @@ export default function AttendancePage(props) {
   if (loadingKelas || loadingJadwal) {
     formContent = React.createElement(Spinner);
   } else {
+    // Hanya lokasi dengan koordinat valid yang bisa dipilih untuk "Di Dalam Sekolah"
+    var noLokasiAvailable = validLokasiCount === 0;
     var diDalamStyle = {
       flex: 1,
       display: 'flex',
@@ -4014,10 +4254,11 @@ export default function AttendancePage(props) {
       gap: 10,
       padding: '14px 16px',
       borderRadius: 12,
-      cursor: 'pointer',
+      cursor: noLokasiAvailable ? 'not-allowed' : 'pointer',
       transition: 'all 0.2s',
       border: form.tipe_lokasi === 'di_dalam' ? '2px solid #1d4ed8' : '1.5px solid #e2e8f0',
-      background: form.tipe_lokasi === 'di_dalam' ? '#eff6ff' : '#fff',
+      background: form.tipe_lokasi === 'di_dalam' ? '#eff6ff' : (noLokasiAvailable ? '#f8fafc' : '#fff'),
+      opacity: noLokasiAvailable ? 0.6 : 1,
     };
     var diLuarStyle = {
       flex: 1,
@@ -4034,53 +4275,135 @@ export default function AttendancePage(props) {
 
     var lokasiSection = null;
     if (form.tipe_lokasi === 'di_dalam') {
-      var lokasiChildren = [
-        React.createElement('label', {
-            key: 'lbl',
+      // Cari lokasi yang dipilih dari daftar lokasi valid saja
+      var selectedLokasi = validLokasiList.find(function (lok) {
+        return String(lok.id_keterangan_absen) === String(form.id_keterangan_absen);
+      });
+
+      if (validLokasiCount === 0) {
+        // No valid lokasi available
+        lokasiSection = React.createElement('div', {
             style: {
-              display: 'block',
+              padding: '12px 16px',
+              borderRadius: 10,
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
               fontSize: 12,
-              fontWeight: 600,
-              color: '#475569',
-              marginBottom: 6
-            }
-          },
-          'Pilih Lokasi Sekolah ', React.createElement('span', {
-            style: {
               color: '#dc2626'
             }
-          }, '*')
-        ),
-        React.createElement('select', {
-            key: 'sel',
-            name: 'id_keterangan_absen',
-            value: form.id_keterangan_absen,
-            onChange: handleInput,
-            style: Object.assign({}, inputS, {
-              maxWidth: 400
-            })
           },
-          React.createElement('option', {
-            value: ''
-          }, '-- Pilih Lokasi --'),
-          lokasiOptions
-        ),
-      ];
-      if (lokasiList.length === 0) {
-        lokasiChildren.push(
-          React.createElement('div', {
-              key: 'warn',
+          '\u26A0\uFE0F Belum ada lokasi dengan koordinat valid. Silakan tambahkan lokasi dengan koordinat dan radius yang benar di menu "Lokasi".'
+        );
+      } else {
+        // Show dropdown to select location + selected lokasi info
+        lokasiSection = React.createElement('div', {
+            style: {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12
+            }
+          },
+          // Dropdown untuk memilih lokasi
+          React.createElement('div', null,
+            React.createElement('label', {
+                style: {
+                  display: 'block',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: '#475569',
+                  marginBottom: 6
+                }
+              },
+              'Pilih Lokasi Sekolah ', React.createElement('span', {
+                style: {
+                  color: '#dc2626'
+                }
+              }, '*')
+            ),
+            React.createElement('select', {
+                value: form.id_keterangan_absen,
+                onChange: function (e) {
+                  setForm(function (f) {
+                    return Object.assign({}, f, {
+                      id_keterangan_absen: e.target.value
+                    });
+                  });
+                },
+                style: {
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  border: '1.5px solid #e2e8f0',
+                  fontSize: 13,
+                  background: '#fff',
+                  color: '#1e293b',
+                  cursor: 'pointer',
+                  outline: 'none'
+                }
+              },
+              React.createElement('option', {
+                value: ''
+              }, '-- Pilih Lokasi --'),
+              lokasiOptions
+            )
+          ),
+          // Show selected lokasi info
+          selectedLokasi ? React.createElement('div', {
               style: {
-                fontSize: 11,
-                color: '#dc2626',
-                marginTop: 4
+                padding: '14px 18px',
+                borderRadius: 12,
+                background: '#eff6ff',
+                border: '1.5px solid #bfdbfe',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12
               }
             },
-            'Belum ada lokasi yang ditambahkan. Silakan tambah di menu "Lokasi" terlebih dahulu.'
-          )
+            React.createElement('div', {
+              style: {
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                background: '#dbeafe',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 18
+              }
+            }, '\uD83D\uDCCD'),
+            React.createElement('div', {
+                style: {
+                  flex: 1
+                }
+              },
+              React.createElement('div', {
+                style: {
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: '#1d4ed8'
+                }
+              }, selectedLokasi.nama_keterangan),
+              React.createElement('div', {
+                style: {
+                  fontSize: 11,
+                  color: '#3b82f6',
+                  marginTop: 2
+                }
+              }, 'Lat: ' + (selectedLokasi.latitude ? selectedLokasi.latitude.toFixed(6) : '-') + ' | Lng: ' + (selectedLokasi.longitude ? selectedLokasi.longitude.toFixed(6) : '-') + ' | Radius: ' + selectedLokasi.radius + 'm')
+            ),
+            React.createElement('div', {
+              style: {
+                padding: '4px 10px',
+                borderRadius: 20,
+                background: '#16a34a',
+                color: '#fff',
+                fontSize: 10,
+                fontWeight: 700
+              }
+            }, '\u2713 Aktif')
+          ) : null
         );
       }
-      lokasiSection = React.createElement('div', null, lokasiChildren);
     }
 
     // ─── NEW: Warning box + checkbox override jadwal ──────────────────────
@@ -4309,10 +4632,13 @@ export default function AttendancePage(props) {
           },
           React.createElement('label', {
               onClick: function () {
+                // Prevent selection if no valid lokasi available
+                if (validLokasiCount === 0) return;
+                // Set tipe_lokasi to di_dalam, let user select from dropdown
                 setForm(function (f) {
                   return Object.assign({}, f, {
                     tipe_lokasi: 'di_dalam',
-                    id_keterangan_absen: ''
+                    id_keterangan_absen: f.id_keterangan_absen || ''
                   });
                 });
               },
@@ -4328,15 +4654,15 @@ export default function AttendancePage(props) {
                 style: {
                   fontSize: 13,
                   fontWeight: 700,
-                  color: form.tipe_lokasi === 'di_dalam' ? '#1d4ed8' : '#1e293b'
+                  color: form.tipe_lokasi === 'di_dalam' ? '#1d4ed8' : (noLokasiAvailable ? '#94a3b8' : '#1e293b')
                 }
               }, 'Di Dalam Sekolah'),
               React.createElement('div', {
                 style: {
                   fontSize: 11,
-                  color: '#94a3b8'
+                  color: noLokasiAvailable ? '#dc2626' : '#94a3b8'
                 }
-              }, 'Siswa harus dalam radius lokasi sekolah')
+              }, noLokasiAvailable ? 'Belum ada lokasi ditambahkan' : 'Siswa harus dalam radius lokasi sekolah')
             )
           ),
           React.createElement('label', {
@@ -4443,7 +4769,7 @@ export default function AttendancePage(props) {
           fontSize: 13,
           color: '#64748b'
         }
-      }, 'Kelola absensi harian siswa per kelas dan jadwal pelajaran')
+      }, 'Buka sesi presensi baru. Sesi yang sudah selesai otomatis pindah ke Riwayat Presensi.')
     ),
 
     // Error banner
@@ -4528,42 +4854,123 @@ export default function AttendancePage(props) {
       }
     }, formContent),
 
-    // Sessions header
+    // Tab Switcher
     React.createElement('div', {
         style: {
           display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          marginBottom: 4
+          gap: 0,
+          marginBottom: 20,
+          background: '#f1f5f9',
+          borderRadius: 12,
+          padding: 4
         }
       },
-      React.createElement('span', {
+      React.createElement('button', {
+        onClick: function () {
+          setActiveTab('aktif');
+        },
         style: {
-          fontSize: 18
+          flex: 1,
+          padding: '12px 20px',
+          borderRadius: 10,
+          border: 'none',
+          cursor: 'pointer',
+          fontSize: 14,
+          fontWeight: 700,
+          transition: 'all 0.2s',
+          background: activeTab === 'aktif' ? '#1d4ed8' : 'transparent',
+          color: activeTab === 'aktif' ? '#fff' : '#64748b',
+          boxShadow: activeTab === 'aktif' ? '0 2px 8px rgba(29,78,216,0.3)' : 'none'
         }
-      }, '\uD83C\uDF93'),
-      React.createElement('h2', {
+      }, '\uD83D\uDFE2 Sesi Aktif (' + sessions.length + ')'),
+      React.createElement('button', {
+        onClick: function () {
+          setActiveTab('selesai');
+        },
         style: {
-          margin: 0,
-          fontSize: 16,
-          fontWeight: 800,
-          color: '#1e293b'
+          flex: 1,
+          padding: '12px 20px',
+          borderRadius: 10,
+          border: 'none',
+          cursor: 'pointer',
+          fontSize: 14,
+          fontWeight: 700,
+          transition: 'all 0.2s',
+          background: activeTab === 'selesai' ? '#059669' : 'transparent',
+          color: activeTab === 'selesai' ? '#fff' : '#64748b',
+          boxShadow: activeTab === 'selesai' ? '0 2px 8px rgba(5,150,105,0.3)' : 'none'
         }
-      }, 'Sesi Presensi yang Sudah Dibuka')
+      }, '\u2705 Sesi Selesai (' + sessionsSelesai.length + ')')
     ),
-    React.createElement('p', {
-      style: {
-        margin: '0 0 16px',
-        fontSize: 12,
-        color: '#64748b'
-      }
-    }, 'Klik "Lihat Detail" untuk melihat dan mengubah status presensi masing-masing siswa'),
+
+    // Sessions header - conditional based on tab
+    activeTab === 'aktif' ? React.createElement(React.Fragment, null,
+      React.createElement('div', {
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 4
+          }
+        },
+        React.createElement('span', {
+          style: {
+            fontSize: 18
+          }
+        }, '\uD83C\uDF93'),
+        React.createElement('h2', {
+          style: {
+            margin: 0,
+            fontSize: 16,
+            fontWeight: 800,
+            color: '#1e293b'
+          }
+        }, 'Sesi Presensi Aktif')
+      ),
+      React.createElement('p', {
+        style: {
+          margin: '0 0 16px',
+          fontSize: 12,
+          color: '#64748b'
+        }
+      }, 'Sesi presensi yang sedang berjalan. Siswa masih bisa melakukan absen.')
+    ) : React.createElement(React.Fragment, null,
+      React.createElement('div', {
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 4
+          }
+        },
+        React.createElement('span', {
+          style: {
+            fontSize: 18
+          }
+        }, '\u2705'),
+        React.createElement('h2', {
+          style: {
+            margin: 0,
+            fontSize: 16,
+            fontWeight: 800,
+            color: '#1e293b'
+          }
+        }, 'Sesi Presensi Selesai')
+      ),
+      React.createElement('p', {
+        style: {
+          margin: '0 0 16px',
+          fontSize: 12,
+          color: '#64748b'
+        }
+      }, 'Sesi presensi yang sudah berakhir. Anda masih dapat mengedit status dan export PDF.')
+    ),
 
     // Filter
     React.createElement('div', {
         style: {
-          background: '#f0fdf4',
-          border: '1px solid #bbf7d0',
+          background: activeTab === 'aktif' ? '#f0fdf4' : '#ecfdf5',
+          border: '1px solid ' + (activeTab === 'aktif' ? '#bbf7d0' : '#a7f3d0'),
           borderRadius: 14,
           padding: '16px 20px',
           marginBottom: 20
@@ -4599,33 +5006,231 @@ export default function AttendancePage(props) {
       )
     ),
 
-    // Session list
-    filteredSessions.length === 0 ?
-    React.createElement('div', {
-        style: {
-          textAlign: 'center',
-          padding: '48px 20px',
-          color: '#94a3b8'
-        }
-      },
+    // Session list based on active tab
+    activeTab === 'aktif' ? (
+      filteredSessions.length === 0 ?
+      React.createElement('div', {
+          style: {
+            textAlign: 'center',
+            padding: '48px 20px',
+            color: '#94a3b8'
+          }
+        },
+        React.createElement('div', {
+          style: {
+            fontSize: 36,
+            marginBottom: 10
+          }
+        }, '\uD83D\uDCCB'),
+        React.createElement('p', {
+          style: {
+            fontSize: 14
+          }
+        }, 'Tidak ada sesi presensi aktif. Buka sesi presensi baru menggunakan form di atas.')
+      ) :
       React.createElement('div', {
         style: {
-          fontSize: 36,
-          marginBottom: 10
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14
         }
-      }, '\uD83D\uDCCB'),
-      React.createElement('p', {
-        style: {
-          fontSize: 14
-        }
-      }, 'Belum ada sesi presensi yang dibuka. Gunakan form di atas untuk membuka sesi baru.')
-    ) :
-    React.createElement('div', {
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 14
-      }
-    }, sessionCards)
+      }, sessionCards)
+    ) : (
+      loadingSelesai ?
+      React.createElement('div', {
+          style: {
+            textAlign: 'center',
+            padding: '48px 20px',
+            color: '#64748b'
+          }
+        },
+        React.createElement('div', {
+          style: {
+            fontSize: 36,
+            marginBottom: 10,
+            animation: 'spin 1s linear infinite'
+          }
+        }, '\u23F3'),
+        React.createElement('p', {
+          style: {
+            fontSize: 14
+          }
+        }, 'Memuat sesi selesai...')
+      ) : (
+        (filterKelas ? sessionsSelesai.filter(function (s) {
+          return String(s.id_kelas) === String(filterKelas);
+        }) : sessionsSelesai).length === 0 ?
+        React.createElement('div', {
+            style: {
+              textAlign: 'center',
+              padding: '48px 20px',
+              color: '#94a3b8'
+            }
+          },
+          React.createElement('div', {
+            style: {
+              fontSize: 36,
+              marginBottom: 10
+            }
+          }, '\uD83D\uDCC2'),
+          React.createElement('p', {
+            style: {
+              fontSize: 14
+            }
+          }, 'Tidak ada sesi presensi yang sudah selesai.')
+        ) :
+        React.createElement('div', {
+          style: {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14
+          }
+        }, (filterKelas ? sessionsSelesai.filter(function (s) {
+          return String(s.id_kelas) === String(filterKelas);
+        }) : sessionsSelesai).map(function (session) {
+          var searchSvg = React.createElement('svg', {
+              width: 13,
+              height: 13,
+              viewBox: '0 0 24 24',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2.5
+            },
+            React.createElement('circle', {
+              cx: 11,
+              cy: 11,
+              r: 8
+            }),
+            React.createElement('line', {
+              x1: 21,
+              y1: 21,
+              x2: 16.65,
+              y2: 16.65
+            })
+          );
+
+          return React.createElement('div', {
+              key: session.key,
+              style: {
+                background: '#fff',
+                border: '1px solid #e5e7eb',
+                borderRadius: 16,
+                padding: '18px 22px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 16,
+                flexWrap: 'wrap'
+              }
+            },
+            React.createElement('div', {
+                style: {
+                  flex: 1
+                }
+              },
+              React.createElement('div', {
+                  style: {
+                    display: 'flex',
+                    gap: 8,
+                    marginBottom: 8,
+                    flexWrap: 'wrap'
+                  }
+                },
+                React.createElement('span', {
+                  style: {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#059669',
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: 20,
+                    padding: '3px 10px'
+                  }
+                }, '\u2705 Selesai'),
+                React.createElement('span', {
+                  style: {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#1d4ed8',
+                    background: '#eff6ff',
+                    border: '1px solid #bfdbfe',
+                    borderRadius: 20,
+                    padding: '3px 10px'
+                  }
+                }, '\uD83D\uDC65 ' + session.namaKelas),
+                React.createElement('span', {
+                  style: {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#7c3aed',
+                    background: '#f5f3ff',
+                    border: '1px solid #ddd6fe',
+                    borderRadius: 20,
+                    padding: '3px 10px'
+                  }
+                }, '\uD83D\uDCDA ' + session.namaJadwal),
+                React.createElement('span', {
+                  style: {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: '#64748b',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: 20,
+                    padding: '3px 10px'
+                  }
+                }, '\uD83D\uDCC5 ' + session.tanggal)
+              ),
+              React.createElement('div', {
+                style: {
+                  fontSize: 12,
+                  color: '#64748b'
+                }
+              }, 'Lihat detail, edit status siswa, atau export laporan ke PDF')
+            ),
+            React.createElement('div', {
+                style: {
+                  display: 'flex',
+                  gap: 8,
+                  alignItems: 'center'
+                }
+              },
+              React.createElement('button', {
+                onClick: function () {
+                  handleLihatDetail(session);
+                },
+                style: {
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '9px 18px',
+                  background: '#059669',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 10,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  cursor: 'pointer',
+                  boxShadow: '0 3px 10px rgba(5,150,105,0.2)',
+                  whiteSpace: 'nowrap'
+                }
+              }, searchSvg, ' Lihat Detail')
+            )
+          );
+        }))
+      )
+    )
   );
 }

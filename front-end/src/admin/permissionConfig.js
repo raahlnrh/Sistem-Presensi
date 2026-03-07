@@ -319,8 +319,5 @@ export function getAllowedNavKeys(userPermissions) {
         .map(name => PERMISSION_NAV_MAP[name])
     );
 
-    // 'school' (profil sekolah) selalu terlihat
-    allowedKeys.add('school');
-
     return allowedKeys;
 }

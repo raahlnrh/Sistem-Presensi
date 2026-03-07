@@ -23,7 +23,6 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
       labelKey: 'umum',
       items: [
         { key: 'dashboard', icon: 'M3 3h7v7H3zm11 0h7v7h-7zm0 11h7v7h-7zM3 14h7v7H3z' },
-        { key: 'school', icon: 'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z' },
       ],
     },
     {
@@ -304,27 +303,6 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            {/* Search box — hidden on very small screens */}
-            {!isMobile && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                background: '#f8faff', border: '1px solid #e2e8f0',
-                borderRadius: 10, padding: '7px 14px'
-              }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <path strokeLinecap="round" d="M21 21l-4.35-4.35" />
-                </svg>
-                <input
-                  placeholder={t.search}
-                  style={{
-                    border: 'none', outline: 'none', fontSize: 13,
-                    color: '#64748b', background: 'transparent', width: 160
-                  }}
-                />
-              </div>
-            )}
-
             {/* ── Language Toggle ── */}
             <button
               onClick={() => setLang(lang === 'id' ? 'en' : 'id')}
@@ -355,21 +333,6 @@ export default function AdminLayout({ page, setPage, onLogout, role, profile, us
               }}
             >
               🌐 {lang === 'id' ? 'ID' : 'EN'}
-            </button>
-
-            {/* Notification bell */}
-            <button style={{
-              background: 'none', border: 'none', cursor: 'pointer',
-              position: 'relative', color: '#64748b', display: 'flex',
-              padding: 4,
-            }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
-              </svg>
-              <span style={{
-                position: 'absolute', top: 2, right: 2,
-                width: 8, height: 8, background: '#ef4444', borderRadius: '50%'
-              }} />
             </button>
 
             {/* Avatar / role badge on mobile */}

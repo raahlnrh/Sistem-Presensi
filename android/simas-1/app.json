@@ -9,7 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.simas.presensi",
+      "config": {
+        "googleMapsApiKey": "AIzaSyBf69hIyiDY-ugwbTioB7cPeE8HfRDUE1s"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +23,13 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyBf69hIyiDY-ugwbTioB7cPeE8HfRDUE1s"
+        }
+      },
+      "package": "com.simas.presensi"
     },
     "web": {
       "output": "static",

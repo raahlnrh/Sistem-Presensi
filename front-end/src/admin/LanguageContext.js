@@ -15,7 +15,6 @@ export const translations = {
     },
     navItems: {
       dashboard: 'Dashboard',
-      school: 'Profil Sekolah',
       role: 'Role',
       'role-permission': 'Role Permission',
       users: 'Pengguna',
@@ -215,17 +214,6 @@ export const translations = {
       colLevel: 'Jenjang',
       colYear: 'Tahun Ajaran',
       colAction: 'Aksi',
-    },
-
-    // ── School Profile ────────────────────────────────────────────────
-    school: {
-      title: 'Profil Sekolah',
-      subtitle: 'Kelola informasi profil sekolah',
-      save: 'Simpan',
-      saving: 'Menyimpan...',
-      cancel: 'Batal',
-      edit: 'Edit',
-      loading: '⏳ Memuat data...',
     },
 
     // ── Attendance ────────────────────────────────────────────────────
@@ -577,7 +565,6 @@ export const translations = {
     },
     navItems: {
       dashboard: 'Dashboard',
-      school: 'School Profile',
       role: 'Roles',
       'role-permission': 'Role Permissions',
       users: 'Users',
@@ -773,16 +760,6 @@ export const translations = {
       colLevel: 'Level',
       colYear: 'Academic Year',
       colAction: 'Actions',
-    },
-
-    school: {
-      title: 'School Profile',
-      subtitle: 'Manage school profile information',
-      save: 'Save',
-      saving: 'Saving...',
-      cancel: 'Cancel',
-      edit: 'Edit',
-      loading: '⏳ Loading data...',
     },
 
     attendance: {

@@ -338,6 +338,33 @@ export default function PresensiAktifScreen() {
                         </View>
                     </View>
 
+                    {/* Location Info Badge */}
+                    <View style={styles.cardInfoRow}>
+                        <View style={[
+                            styles.locationBadge,
+                            {
+                                backgroundColor: (sesi.id_keterangan_absen && sesi.lokasi_radius > 0)
+                                    ? '#eff6ff' : '#f0fdf4',
+                            }
+                        ]}>
+                            <MaterialIcons
+                                name={(sesi.id_keterangan_absen && sesi.lokasi_radius > 0) ? 'location-on' : 'public'}
+                                size={14}
+                                color={(sesi.id_keterangan_absen && sesi.lokasi_radius > 0) ? '#1d4ed8' : '#16a34a'}
+                            />
+                            <Text style={[
+                                styles.locationBadgeText,
+                                {
+                                    color: (sesi.id_keterangan_absen && sesi.lokasi_radius > 0) ? '#1d4ed8' : '#16a34a',
+                                }
+                            ]}>
+                                {(sesi.id_keterangan_absen && sesi.lokasi_radius > 0)
+                                    ? `Di Sekolah (${sesi.lokasi_radius}m)`
+                                    : 'Bebas Lokasi'}
+                            </Text>
+                        </View>
+                    </View>
+
                     {/* Bottom Row */}
                     <View style={styles.cardBottomRow}>
                         {/* Avatars */}
@@ -643,6 +670,18 @@ const styles = StyleSheet.create({
     attendanceText: {
         fontSize: 13,
         fontWeight: '500',
+    },
+    locationBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 12,
+    },
+    locationBadgeText: {
+        fontSize: 11,
+        fontWeight: '600',
     },
     cardBottomRow: {
         flexDirection: 'row',

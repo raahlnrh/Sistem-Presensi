@@ -29,6 +29,12 @@ interface PresensiSesi {
   tanggal_absen: string | null;
   waktu_absen: string | null;
   is_aktif: boolean;
+  // Location fields for presensi terikat lokasi
+  id_keterangan_absen: number | null;
+  lokasi_nama: string;
+  lokasi_latitude: number;
+  lokasi_longitude: number;
+  lokasi_radius: number;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -173,6 +179,12 @@ export default function HomeScreen() {
         nama_guru: sesi.nama_guru,
         jam_mulai: sesi.jam_mulai,
         jam_selesai: sesi.jam_selesai,
+        // Location params for presensi terikat lokasi
+        id_keterangan_absen: sesi.id_keterangan_absen ? String(sesi.id_keterangan_absen) : '0',
+        lokasi_nama: sesi.lokasi_nama || '',
+        lokasi_latitude: sesi.lokasi_latitude ? String(sesi.lokasi_latitude) : '0',
+        lokasi_longitude: sesi.lokasi_longitude ? String(sesi.lokasi_longitude) : '0',
+        lokasi_radius: sesi.lokasi_radius ? String(sesi.lokasi_radius) : '0',
       },
     });
   };

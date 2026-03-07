@@ -91,6 +91,7 @@ func DeleteTahunAjaranPair(tahunMulai, tahunSelesai int) error {
 
 // AktifkanSemesterGenapService mengaktifkan semester Genap dan menonaktifkan
 // semester Ganjil pada tahun ajaran yang sama, dalam satu transaksi.
+// Juga mengarsipkan data presensi semester Ganjil ke riwayat_presensi.
 func AktifkanSemesterGenapService(idGenap uint) error {
 	// Ambil data semester Genap
 	var genap models.TahunAjaran
@@ -101,8 +102,70 @@ func AktifkanSemesterGenapService(idGenap uint) error {
 		return fmt.Errorf("ID yang diberikan bukan semester Genap")
 	}
 
+	// Cari semester Ganjil terkait
+	var ganjil models.TahunAjaran
+	if err := config.DB.Where("tahun_mulai = ? AND tahun_selesai = ? AND semester = ?",
+		genap.TahunMulai, genap.TahunSelesai, "Ganjil").First(&ganjil).Error; err != nil {
+		return fmt.Errorf("semester Ganjil tidak ditemukan")
+	}
+
 	now := time.Now()
 	tx := config.DB.Begin()
+
+	// ── Arsipkan data presensi semester Ganjil ke riwayat_presensi ──
+	// Ambil semua presensi yang terkait dengan jadwal di tahun ajaran Ganjil
+	var presensiList []models.Presensi
+	if err := tx.
+		Joins("JOIN jadwal_pelajaran ON jadwal_pelajaran.id_jadwal = presensi.id_jadwal").
+		Where("jadwal_pelajaran.id_tahun_ajaran = ?", ganjil.IDTahunAjaran).
+		Find(&presensiList).Error; err != nil {
+		tx.Rollback()
+		return fmt.Errorf("gagal mengambil data presensi: %v", err)
+	}
+
+	for _, p := range presensiList {
+		// Cek apakah presensi ini sudah diarsipkan sebelumnya
+		var count int64
+		tx.Model(&models.RiwayatPresensi{}).Where("id_presensi_asli = ?", p.IDPresensi).Count(&count)
+		if count > 0 {
+			continue // Sudah diarsipkan, skip
+		}
+
+		// Ambil data siswa untuk mengetahui kelas saat ini
+		var siswa models.Siswa
+		if err := tx.First(&siswa, p.IDSiswa).Error; err != nil {
+			continue // Siswa tidak ditemukan, skip
+		}
+
+		// Ambil data jadwal untuk detail
+		var jadwal models.JadwalPelajaran
+		idKelas := siswa.IDKelas
+		if err := tx.First(&jadwal, p.IDJadwal).Error; err == nil {
+			idKelas = jadwal.IDKelas // Gunakan kelas dari jadwal jika tersedia
+		}
+
+		arsip := models.RiwayatPresensi{
+			IDPresensiAsli:    p.IDPresensi,
+			IDSiswa:           p.IDSiswa,
+			IDJadwal:          p.IDJadwal,
+			IDKelas:           idKelas,
+			IDTahunAjaran:     ganjil.IDTahunAjaran,
+			Semester:          "Ganjil",
+			TanggalAbsen:      p.TanggalAbsen,
+			WaktuAbsen:        p.WaktuAbsen,
+			FotoAbsen:         p.FotoAbsen,
+			Status:            p.Status,
+			KeteranganAbsen:   p.KeteranganAbsen,
+			SuratIzin:         p.SuratIzin,
+			AlasanPenolakan:   p.AlasanPenolakan,
+			BatasWaktuAbsen:   p.BatasWaktuAbsen,
+			IDKeteranganAbsen: p.IDKeteranganAbsen,
+		}
+		if err := tx.Create(&arsip).Error; err != nil {
+			tx.Rollback()
+			return fmt.Errorf("gagal mengarsipkan presensi: %v", err)
+		}
+	}
 
 	// Aktifkan semester Genap
 	if err := tx.Model(&models.TahunAjaran{}).Where("id_tahun_ajaran = ?", idGenap).

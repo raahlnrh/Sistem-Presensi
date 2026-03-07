@@ -118,3 +118,138 @@ func ProsesKenaikanKelas(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Kenaikan kelas berhasil diproses"})
 }
+
+// GetRiwayatPresensiByKelas mengembalikan arsip presensi berdasarkan kelas
+func GetRiwayatPresensiByKelas(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id_kelas"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID kelas tidak valid"})
+		return
+	}
+	data, err := services.GetRiwayatPresensiByKelas(uint(id))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+// GetRiwayatPresensiFiltered mengembalikan arsip presensi dengan filter fleksibel
+func GetRiwayatPresensiFiltered(c *gin.Context) {
+	var idSiswa, idKelas, idTahunAjaran uint
+	semester := c.Query("semester")
+
+	if v := c.Query("id_siswa"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			idSiswa = uint(n)
+		}
+	}
+	if v := c.Query("id_kelas"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			idKelas = uint(n)
+		}
+	}
+	if v := c.Query("id_tahun_ajaran"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			idTahunAjaran = uint(n)
+		}
+	}
+
+	data, err := services.GetRiwayatPresensiFiltered(idSiswa, idKelas, idTahunAjaran, semester)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+// GetRiwayatPresensiSesi mengembalikan daftar sesi presensi yang sudah diarsipkan
+// GET /api/riwayat-presensi/sesi?id_kelas=&id_tahun_ajaran=
+func GetRiwayatPresensiSesi(c *gin.Context) {
+	var idKelas, idTahunAjaran uint
+
+	if v := c.Query("id_kelas"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			idKelas = uint(n)
+		}
+	}
+	if v := c.Query("id_tahun_ajaran"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			idTahunAjaran = uint(n)
+		}
+	}
+
+	data, err := services.GetRiwayatPresensiSesi(idKelas, idTahunAjaran)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+// GetRiwayatPresensiSesiDetail mengembalikan detail presensi untuk sesi tertentu
+// GET /api/riwayat-presensi/sesi/:id_kelas/:id_jadwal/:tanggal
+func GetRiwayatPresensiSesiDetail(c *gin.Context) {
+	idKelas, err := strconv.Atoi(c.Param("id_kelas"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID kelas tidak valid"})
+		return
+	}
+	idJadwal, err := strconv.Atoi(c.Param("id_jadwal"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID jadwal tidak valid"})
+		return
+	}
+	tanggal := c.Param("tanggal")
+	if tanggal == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tanggal tidak valid"})
+		return
+	}
+
+	data, err := services.GetRiwayatPresensiSesiDetail(uint(idKelas), uint(idJadwal), tanggal)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+// UpdateRiwayatPresensi memperbarui data riwayat presensi berdasarkan ID
+// PUT /api/riwayat-presensi/:id
+func UpdateRiwayatPresensi(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID tidak valid"})
+		return
+	}
+
+	// Parse sebagai map agar bisa membedakan field yang dikirim vs tidak dikirim
+	var rawJSON map[string]interface{}
+	if err := c.ShouldBindJSON(&rawJSON); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Bangun map update hanya dari field yang memang dikirim
+	updateMap := map[string]interface{}{}
+	if v, ok := rawJSON["status"]; ok {
+		updateMap["status"] = v
+	}
+	if v, ok := rawJSON["keterangan_absen"]; ok {
+		updateMap["keterangan_absen"] = v
+	}
+	if v, ok := rawJSON["alasan_penolakan"]; ok {
+		updateMap["alasan_penolakan"] = v
+	}
+
+	if len(updateMap) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tidak ada field yang di-update"})
+		return
+	}
+
+	if err := services.UpdateRiwayatPresensi(uint(id), updateMap); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Riwayat presensi berhasil diupdate"})
+}
