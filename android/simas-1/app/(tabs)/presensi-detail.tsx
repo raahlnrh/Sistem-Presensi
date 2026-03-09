@@ -10,7 +10,6 @@ import {
     StatusBar,
     Alert,
     ActivityIndicator,
-    Animated,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -21,6 +20,7 @@ import { API_BASE } from '@/constants/api';
 import { useAuth } from '@/context/AuthContext';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
+import MapView, { Marker, Circle, PROVIDER_GOOGLE } from 'react-native-maps';
 
 type AttendanceStatus = 'hadir' | 'sakit' | 'izin';
 
@@ -69,7 +69,8 @@ export default function PresensiDetailScreen() {
     const lokasiLat = params.lokasi_latitude ? Number(params.lokasi_latitude) : 0;
     const lokasiLng = params.lokasi_longitude ? Number(params.lokasi_longitude) : 0;
     const lokasiRadius = params.lokasi_radius ? Number(params.lokasi_radius) : 0;
-    const isLokasiTerikat = idKeteranganAbsen > 0 && lokasiLat !== 0 && lokasiLng !== 0;
+    // Presensi terikat lokasi hanya jika id_keterangan_absen > 0, koordinat valid (!= 0), DAN radius > 0
+    const isLokasiTerikat = idKeteranganAbsen > 0 && lokasiLat !== 0 && lokasiLng !== 0 && lokasiRadius > 0;
 
     // Haversine formula: hitung jarak (meter) antara 2 koordinat
     const haversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -92,24 +93,58 @@ export default function PresensiDetailScreen() {
     const [location, setLocation] = useState<Location.LocationObject | null>(null);
     const [address, setAddress] = useState<string>('Mengambil lokasi...');
     const [loadingLocation, setLoadingLocation] = useState(true);
-    const [mapUrl, setMapUrl] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [distanceToSchool, setDistanceToSchool] = useState<number | null>(null);
     const [isInsideRadius, setIsInsideRadius] = useState(false);
 
-    const pulseAnim = useRef(new Animated.Value(1)).current;
+    const mapRef = useRef<MapView>(null);
 
-    // Pulse animation for location pin
-    useEffect(() => {
-        const pulse = Animated.loop(
-            Animated.sequence([
-                Animated.timing(pulseAnim, { toValue: 1.3, duration: 1000, useNativeDriver: true }),
-                Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
-            ])
-        );
-        pulse.start();
-        return () => pulse.stop();
-    }, [pulseAnim]);
+    // Calculate map delta to fit both user location and school radius
+    const getMapRegion = () => {
+        if (!location) return null;
+        
+        const userLat = location.coords.latitude;
+        const userLng = location.coords.longitude;
+        
+        if (!isLokasiTerikat) {
+            // Mode bebas: hanya tampilkan lokasi user
+            return {
+                latitude: userLat,
+                longitude: userLng,
+                latitudeDelta: 0.005,
+                longitudeDelta: 0.005,
+            };
+        }
+        
+        // Mode terikat lokasi: hitung region yang mencakup user, sekolah, dan radius
+        const METERS_PER_DEGREE = 111320; // approximate meters per degree latitude
+        
+        // Calculate bounds that include user, school center, and the radius circle
+        const radiusInDegrees = lokasiRadius / METERS_PER_DEGREE;
+        
+        const minLat = Math.min(userLat, lokasiLat - radiusInDegrees);
+        const maxLat = Math.max(userLat, lokasiLat + radiusInDegrees);
+        const minLng = Math.min(userLng, lokasiLng - radiusInDegrees);
+        const maxLng = Math.max(userLng, lokasiLng + radiusInDegrees);
+        
+        const centerLat = (minLat + maxLat) / 2;
+        const centerLng = (minLng + maxLng) / 2;
+        
+        // Add padding (20%) to ensure everything is visible
+        const latDelta = (maxLat - minLat) * 1.4;
+        const lngDelta = (maxLng - minLng) * 1.4;
+        
+        // Ensure minimum delta for visibility
+        const finalLatDelta = Math.max(latDelta, 0.003);
+        const finalLngDelta = Math.max(lngDelta, 0.003);
+        
+        return {
+            latitude: centerLat,
+            longitude: centerLng,
+            latitudeDelta: finalLatDelta,
+            longitudeDelta: finalLngDelta,
+        };
+    };
 
     // Update date & time every second
     useEffect(() => {
@@ -150,19 +185,9 @@ export default function PresensiDetailScreen() {
                     const dist = haversineDistance(lat, lon, lokasiLat, lokasiLng);
                     setDistanceToSchool(dist);
                     setIsInsideRadius(dist <= lokasiRadius);
-
-                    // Generate static map centered on school location with student & school markers
-                    const zoom = 17;
-                    setMapUrl(
-                        `https://staticmap.openstreetmap.de/staticmap.php?center=${lokasiLat},${lokasiLng}&zoom=${zoom}&size=600x300&markers=${lat},${lon},red-pushpin|${lokasiLat},${lokasiLng},blue-pushpin`
-                    );
                 } else {
-                    // Di luar (bebas): peta centered pada lokasi siswa
-                    setIsInsideRadius(true); // selalu valid
-                    const zoom = 16;
-                    setMapUrl(
-                        `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=${zoom}&size=600x300&markers=${lat},${lon},red-pushpin`
-                    );
+                    // Di luar (bebas): selalu valid
+                    setIsInsideRadius(true);
                 }
 
                 // Reverse geocode
@@ -364,23 +389,60 @@ export default function PresensiDetailScreen() {
                                     <ActivityIndicator size="large" color={theme.primary} />
                                     <Text style={[styles.mapLoadingText, { color: theme.subtext }]}>Mengambil lokasi...</Text>
                                 </View>
-                            ) : mapUrl ? (
-                                <>
-                                    <Image
-                                        source={{ uri: mapUrl }}
-                                        style={styles.mapImage}
-                                        contentFit="cover"
+                            ) : location ? (
+                                <MapView
+                                    ref={mapRef}
+                                    provider={PROVIDER_GOOGLE}
+                                    style={styles.mapImage}
+                                    initialRegion={getMapRegion() ?? {
+                                        latitude: location.coords.latitude,
+                                        longitude: location.coords.longitude,
+                                        latitudeDelta: 0.005,
+                                        longitudeDelta: 0.005,
+                                    }}
+                                    showsUserLocation={false}
+                                    showsMyLocationButton={false}
+                                    scrollEnabled={false}
+                                    zoomEnabled={false}
+                                    rotateEnabled={false}
+                                    pitchEnabled={false}
+                                >
+                                    {/* Marker lokasi siswa (merah) */}
+                                    <Marker
+                                        coordinate={{
+                                            latitude: location.coords.latitude,
+                                            longitude: location.coords.longitude,
+                                        }}
+                                        title="Lokasi Anda"
+                                        description="Posisi Anda saat ini"
+                                        pinColor="#dc2626"
                                     />
-                                    <View style={styles.mapOverlay}>
-                                        <Animated.View
-                                            style={[
-                                                styles.locationPulse,
-                                                { backgroundColor: theme.primary + '22', transform: [{ scale: pulseAnim }] },
-                                            ]}
-                                        />
-                                        <View style={[styles.locationDot, { backgroundColor: theme.primary, borderColor: '#fff' }]} />
-                                    </View>
-                                </>
+                                    {/* Marker lokasi sekolah (biru) - hanya jika presensi terikat lokasi */}
+                                    {isLokasiTerikat && (
+                                        <>
+                                            <Marker
+                                                coordinate={{
+                                                    latitude: lokasiLat,
+                                                    longitude: lokasiLng,
+                                                }}
+                                                title={lokasiNama || 'Lokasi Sekolah'}
+                                                description={`Radius: ${lokasiRadius}m`}
+                                                pinColor="#1d4ed8"
+                                            />
+                                            {/* Circle untuk menunjukkan radius area sekolah */}
+                                            <Circle
+                                                center={{
+                                                    latitude: lokasiLat,
+                                                    longitude: lokasiLng,
+                                                }}
+                                                radius={lokasiRadius}
+                                                fillColor="rgba(29, 78, 216, 0.15)"
+                                                strokeColor="rgba(29, 78, 216, 0.5)"
+                                                strokeWidth={2}
+                                            />
+                                        </>
+                                    )}
+                                </MapView>
                             ) : (
                                 <View style={styles.mapLoading}>
                                     <MaterialIcons name="location-off" size={32} color={theme.subtext} />

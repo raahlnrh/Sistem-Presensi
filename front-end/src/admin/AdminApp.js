@@ -8,7 +8,6 @@ import StudentsPage from './StudentsPage';
 import AddStudentPage from './AddStudentPage';
 import TeachersPage from './TeachersPage';
 import ClassesPage from './ClassesPage';
-import SchoolProfilePage from './SchoolProfilePage';
 import AttendancePage from './AttendancePage';
 import RolePage from './RolePage';
 import UsersPage from './UsersPage';
@@ -141,8 +140,6 @@ export default function AdminApp({
         return <TeachersPage />;
       case 'classes':
         return <ClassesPage />;
-      case 'school':
-        return <SchoolProfilePage />;
       case 'presensi':
         return <AttendancePage onNavigate={navigate} role={role} profile={profile} />;
       case 'role':

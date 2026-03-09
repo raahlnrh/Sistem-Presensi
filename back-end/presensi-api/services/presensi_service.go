@@ -19,6 +19,34 @@ func GetAllPresensi() ([]models.Presensi, error) {
 	return data, err
 }
 
+// GetPresensiAktif: Ambil sesi presensi yang masih aktif.
+// Aktif jika: batas_waktu_absen > now ATAU (batas_waktu_absen IS NULL AND tanggal_absen = hari ini)
+func GetPresensiAktif() ([]models.Presensi, error) {
+	var data []models.Presensi
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+	err := config.DB.Where(
+		"(batas_waktu_absen > ?) OR (batas_waktu_absen IS NULL AND DATE(tanggal_absen) = DATE(?))",
+		now, today,
+	).Find(&data).Error
+	return data, err
+}
+
+// GetPresensiSelesai: Ambil sesi presensi yang sudah selesai.
+// Selesai jika: batas_waktu_absen <= now ATAU tanggal_absen < hari ini
+func GetPresensiSelesai() ([]models.Presensi, error) {
+	var data []models.Presensi
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+	err := config.DB.Where(
+		"(batas_waktu_absen IS NOT NULL AND batas_waktu_absen <= ?) OR (DATE(tanggal_absen) < DATE(?))",
+		now, today,
+	).Find(&data).Error
+	return data, err
+}
+
 func GetPresensiByID(id uint) (models.Presensi, error) {
 	var data models.Presensi
 	err := config.DB.First(&data, id).Error
@@ -79,6 +107,21 @@ func hariIndonesia(w time.Weekday) string {
 // Jika record untuk siswa + jadwal + tanggal hari ini sudah ada, skip (tidak duplikat).
 // idKeteranganAbsen: jika diisi, presensi terikat lokasi (di dalam sekolah). Jika nil, di luar (bebas).
 func BukaPresensi(idKelas uint, idJadwal uint, batasWaktu *time.Time, idKeteranganAbsen *uint, diluarJadwal bool) (int, error) {
+	// Validasi lokasi jika mode "di dalam sekolah" (id_keterangan_absen tidak nil)
+	if idKeteranganAbsen != nil && *idKeteranganAbsen > 0 {
+		lokasi, err := GetKeteranganAbsenLokasiByID(*idKeteranganAbsen)
+		if err != nil {
+			return 0, errors.New("lokasi tidak ditemukan")
+		}
+		// Pastikan lokasi memiliki koordinat dan radius yang valid
+		if lokasi.Latitude == 0 || lokasi.Longitude == 0 {
+			return 0, errors.New("lokasi tidak memiliki koordinat yang valid. Silakan atur koordinat lokasi terlebih dahulu")
+		}
+		if lokasi.Radius <= 0 {
+			return 0, errors.New("lokasi tidak memiliki radius yang valid. Silakan atur radius lokasi terlebih dahulu")
+		}
+	}
+
 	// Validasi: pastikan hari ini sesuai dengan hari di jadwal pelajaran
 	var jadwal models.JadwalPelajaran
 	if err := config.DB.First(&jadwal, idJadwal).Error; err != nil {

@@ -23,6 +23,28 @@ func GetPresensi(c *gin.Context) {
 	c.JSON(http.StatusOK, data)
 }
 
+// GetPresensiAktif: Ambil sesi presensi yang masih aktif (batas_waktu_absen > now atau hari ini).
+// GET /api/presensi/aktif
+func GetPresensiAktif(c *gin.Context) {
+	data, err := services.GetPresensiAktif()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+// GetPresensiSelesai: Ambil sesi presensi yang sudah selesai (batas_waktu_absen <= now atau tanggal lampau).
+// GET /api/presensi/selesai
+func GetPresensiSelesai(c *gin.Context) {
+	data, err := services.GetPresensiSelesai()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
 func GetPresensiByID(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
 	data, err := services.GetPresensiByID(uint(id))

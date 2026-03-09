@@ -11,6 +11,7 @@ export default function Footer() {
     <footer style={{ background: '#ffffff' }} className="text-slate-800 relative overflow-hidden border-t border-slate-100">
 
       {/* Subtle Glow */}
+      {/* Subtle Glow-Disesuaikan untuk latar terang agar tidak terlalu mencolok */}
       <div style={{ position: 'absolute', top: 0, left: '10%', width: 300, height: 300, background: 'radial-gradient(circle, rgba(59,130,246,0.05) 0%, transparent 70%)', pointerEvents: 'none' }} />
       <div style={{ position: 'absolute', bottom: 0, right: '10%', width: 240, height: 240, background: 'radial-gradient(circle, rgba(14,165,233,0.03) 0%, transparent 70%)', pointerEvents: 'none' }} />
 

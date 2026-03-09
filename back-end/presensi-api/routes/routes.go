@@ -101,6 +101,8 @@ func SetupRoutes(r *gin.Engine) {
 		api.POST("/presensi/cutoff", controllers.CutoffPresensi)
 		api.PUT("/presensi/sesi/batas-waktu", controllers.UpdateBatasWaktuSesi)
 		api.DELETE("/presensi/sesi", controllers.DeleteSesiPresensi)
+		api.GET("/presensi/aktif", controllers.GetPresensiAktif)
+		api.GET("/presensi/selesai", controllers.GetPresensiSelesai)
 		api.GET("/presensi/kelas/:id_kelas/jadwal/:id_jadwal", controllers.GetPresensiByKelasJadwal)
 		api.GET("/presensi/sesi-siswa/:id_siswa", controllers.GetPresensiSesiSiswa)
 		api.PUT("/presensi/siswa/:id_siswa/jadwal/:id_jadwal", controllers.AbsenSiswa)
@@ -132,8 +134,13 @@ func SetupRoutes(r *gin.Engine) {
 		api.POST("/kenaikan-kelas", controllers.ProsesKenaikanKelas)
 
 		// Riwayat Presensi (arsip presensi dari tahun ajaran lama)
+		api.GET("/riwayat-presensi", controllers.GetRiwayatPresensiFiltered) // Filter: ?id_siswa=&id_kelas=&id_tahun_ajaran=&semester=
 		api.GET("/riwayat-presensi/siswa/:id_siswa", controllers.GetRiwayatPresensiBySiswa)
+		api.GET("/riwayat-presensi/kelas/:id_kelas", controllers.GetRiwayatPresensiByKelas)
 		api.GET("/riwayat-presensi/tahun-ajaran/:id_tahun_ajaran", controllers.GetRiwayatPresensiByTahunAjaran)
 		api.GET("/riwayat-presensi/rekap", controllers.RekapRiwayatPresensi)
+		api.GET("/riwayat-presensi/sesi", controllers.GetRiwayatPresensiSesi)                                     // Daftar sesi yang diarsipkan
+		api.GET("/riwayat-presensi/sesi/:id_kelas/:id_jadwal/:tanggal", controllers.GetRiwayatPresensiSesiDetail) // Detail sesi
+		api.PUT("/riwayat-presensi/:id", controllers.UpdateRiwayatPresensi)                                       // Update riwayat presensi
 	}
 }

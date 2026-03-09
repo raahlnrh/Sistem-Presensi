@@ -8,8 +8,8 @@ import { Platform } from 'react-native';
  *
  * Ganti IP_PC_WIFI jika IP PC berubah (cek dengan `ipconfig` di Windows).
  */
- const IP_PC_WIFI = '192.168.1.10';
-//const IP_PC_WIFI = '192.168.1.21';
+ //const IP_PC_WIFI = '192.168.1.10';
+const IP_PC_WIFI = '192.168.1.21';
 
     
 export const API_BASE =
