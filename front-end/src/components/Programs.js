@@ -10,7 +10,6 @@ const programs = [
     tag: 'Paling Favorit',
   },
   {
-    // Menggunakan link yang lebih stabil untuk IPS
     image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&q=80&w=600',
     title: 'IPS',
     subtitle: 'Ilmu Pengetahuan Sosial',
@@ -34,11 +33,23 @@ export default function Programs() {
   const themeGradient = 'linear-gradient(135deg, #1e40af, #1d4ed8)';
   const themeTextColor = '#1e3a8a';
 
+  // Fungsi untuk scroll ke bagian kontak
+  const scrollToContact = () => {
+    document.getElementById('kontak')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Fungsi untuk WhatsApp Konsultasi
+  const handleConsultation = () => {
+    const nomorWA = "6282258309902"; // GANTI DENGAN NOMOR WA ANDA
+    const pesan = "Halo Tim Konseling SMAN 1 Payangan, saya ingin konsultasi mengenai pilihan jurusan yang tepat sesuai minat saya.";
+    window.open(`https://wa.me/${nomorWA}?text=${encodeURIComponent(pesan)}`, '_blank');
+  };
+
   return (
     <section id="program" className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-        {/* Header - Perbaikan: Menghapus overflow/masking yang menutupi teks */}
+        {/* Header */}
         <div className="text-center mb-12 relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-4"
             style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
@@ -51,7 +62,7 @@ export default function Programs() {
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
-              paddingBottom: '4px' // Memberi ruang agar teks tidak terpotong bawahnya
+              paddingBottom: '4px'
             }}>
               Masa Depanmu
             </span>
@@ -73,7 +84,6 @@ export default function Programs() {
               onMouseEnter={() => setHovered(i)}
               onMouseLeave={() => setHovered(null)}
             >
-              {/* Gambar dengan Fallback (agar tidak kosong jika link mati) */}
               <div className="relative h-48 overflow-hidden bg-slate-100">
                 <img
                   src={prog.image}
@@ -98,7 +108,6 @@ export default function Programs() {
                 </div>
               </div>
 
-              {/* Detail Program */}
               <div className="p-6" style={{ background: '#f8faff' }}>
                 <p className="text-sm leading-relaxed mb-5 text-slate-600 font-medium">{prog.desc}</p>
 
@@ -113,7 +122,9 @@ export default function Programs() {
                   </div>
                 </div>
 
-                <button className="w-full py-3.5 text-white font-bold text-sm rounded-xl transition-all shadow-lg active:scale-95"
+                <button
+                  onClick={scrollToContact}
+                  className="w-full py-3.5 text-white font-bold text-sm rounded-xl transition-all shadow-lg active:scale-95"
                   style={{ background: themeGradient }}>
                   Pelajari Program →
                 </button>
@@ -122,14 +133,16 @@ export default function Programs() {
           ))}
         </div>
 
-        {/* Info Bar */}
+        {/* Info Bar - Terhubung ke WhatsApp */}
         <div className="mt-12 rounded-[2rem] p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl shadow-blue-900/10"
           style={{ background: 'linear-gradient(135deg, #1e3a8a, #1d4ed8)' }}>
           <div className="text-center md:text-left">
             <h4 className="text-white font-bold text-xl mb-2">Belum yakin dengan jurusanmu?</h4>
             <p className="text-blue-100 text-sm opacity-90">Tim konseling kami siap membantu menentukan jalur terbaik sesuai bakat dan minat.</p>
           </div>
-          <button className="flex-shrink-0 px-8 py-3.5 bg-white text-[#1e3a8a] font-bold text-sm rounded-xl hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+          <button
+            onClick={handleConsultation}
+            className="flex-shrink-0 px-8 py-3.5 bg-white text-[#1e3a8a] font-bold text-sm rounded-xl hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
             Konsultasi Gratis
           </button>
         </div>

@@ -5,8 +5,26 @@ export default function Contact() {
   const [sent, setSent] = useState(false);
 
   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
+
+  // UPDATE: Fungsi handleSubmit sekarang terhubung ke WhatsApp
   const handleSubmit = e => {
     e.preventDefault();
+
+    // MASUKKAN NOMOR WHATSAPP ANDA DI SINI (Gunakan kode negara 62, tanpa tanda + atau spasi)
+    const nomorWA = "6282258309902";
+
+    // Format pesan teks agar rapi saat diterima di WhatsApp
+    const teksPesan = `Halo SMAN 1 Payangan,%0A%0A` +
+      `*Nama:* ${form.name}%0A` +
+      `*Email:* ${form.email}%0A` +
+      `*No. Telepon:* ${form.phone}%0A` +
+      `*Isian:* ${form.subject}%0A` +
+      `*Pesan:* ${form.message}`;
+
+    // Membuka tab baru menuju WhatsApp dengan pesan otomatis
+    window.open(`https://wa.me/${nomorWA}?text=${teksPesan}`, '_blank');
+
+    // Menjalankan notifikasi sukses di UI
     setSent(true);
     setTimeout(() => setSent(false), 4000);
     setForm({ name: '', email: '', phone: '', subject: '', message: '' });
@@ -19,7 +37,6 @@ export default function Contact() {
     transition: 'border-color 0.2s',
   };
 
-  // Komponen Ikon SVG Internal (Anti-Error)
   const IconWrapper = ({ children, color }) => (
     <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 text-white shadow-lg transition-transform group-hover:scale-110"
       style={{
@@ -51,7 +68,6 @@ export default function Contact() {
         </div>
 
         <div className="grid lg:grid-cols-5 gap-8">
-          {/* Info Column */}
           <div className="lg:col-span-2 space-y-4">
             {[
               {
@@ -91,7 +107,6 @@ export default function Contact() {
               </div>
             ))}
 
-            {/* Social */}
             <div className="p-5 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]" style={{ border: '1px solid #f1f5f9' }}>
               <div className="font-bold text-sm mb-4" style={{ color: '#1e3a8a' }}>Media Sosial</div>
               <div className="flex flex-wrap gap-3">
@@ -121,7 +136,6 @@ export default function Contact() {
             </div>
           </div>
 
-          {/* Form */}
           <div className="lg:col-span-3 bg-white rounded-3xl p-6 md:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.05)]"
             style={{ border: '1px solid #f1f5f9' }}>
             <h3 className="font-bold text-xl mb-5" style={{ color: '#1e3a8a' }}>Kirim Pesan</h3>
@@ -129,7 +143,7 @@ export default function Contact() {
             {sent && (
               <div className="mb-5 p-4 rounded-xl flex items-center gap-2 text-sm font-medium"
                 style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#15803d' }}>
-                ✅ Pesan berhasil dikirim! Kami akan segera menghubungi Anda.
+                ✅ Pesan diproses ke WhatsApp! Silakan kirim chat di jendela baru.
               </div>
             )}
 
@@ -150,14 +164,14 @@ export default function Contact() {
                   <input name="phone" value={form.phone} onChange={handleChange} style={inputStyle} placeholder="+62 812 3456 7890" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold mb-1.5" style={{ color: '#1e3a8a' }}>Subjek *</label>
+                  <label className="block text-sm font-semibold mb-1.5" style={{ color: '#1e3a8a' }}>Isian</label>
                   <select name="subject" value={form.subject} onChange={handleChange} required style={inputStyle}>
-                    <option value="">Pilih subjek</option>
-                    <option value="penerimaan">Penerimaan Siswa Baru</option>
-                    <option value="akademik">Informasi Akademik</option>
-                    <option value="fasilitas">Fasilitas Sekolah</option>
-                    <option value="kerjasama">Kerjasama</option>
-                    <option value="lainnya">Lainnya</option>
+                    <option value="">Pilih Isian</option>
+                    <option value="Penerimaan Siswa Baru">Penerimaan Siswa Baru</option>
+                    <option value="Informasi Akademik">Informasi Akademik</option>
+                    <option value="Fasilitas Sekolah">Fasilitas Sekolah</option>
+                    <option value="Kerjasama">Kerjasama</option>
+                    <option value="Lainnya">Lainnya</option>
                   </select>
                 </div>
               </div>
@@ -168,7 +182,7 @@ export default function Contact() {
               <button type="submit"
                 className="w-full py-3.5 text-white font-bold rounded-xl transition-all duration-300 hover:opacity-90 hover:shadow-[0_10px_20px_rgba(29,78,216,0.3)] flex items-center justify-center gap-2"
                 style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9)' }}>
-                Kirim Pesan
+                Kirim Pesan via WhatsApp
                 <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
               </button>
             </form>
